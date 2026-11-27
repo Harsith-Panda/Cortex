@@ -1,6 +1,40 @@
 const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 const PHONE = /\b(?:\+\d{1,3}[\s-]?)?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}\b/g;
-const KEY = /\b(?:sk|api|key)[_-]?[A-Za-z0-9]{16,}\b/gi;
+const KEY = /\b(?:(?:sk|api|key)[_-][A-Za-z0-9]{16,}|gsk_[A-Za-z0-9]{8,}|tvly-[A-Za-z0-9]{8,}|AIza[0-9A-Za-z_-]{8,}|ghp_[A-Za-z0-9]{8,})\b/g;
+
+/** Common words are not private just because an earlier message used them. */
+const STOPWORDS = new Set([
+  "about",
+  "and",
+  "any",
+  "asked",
+  "changed",
+  "correct",
+  "cost",
+  "costs",
+  "does",
+  "for",
+  "from",
+  "has",
+  "have",
+  "plan",
+  "plans",
+  "price",
+  "prices",
+  "pricing",
+  "since",
+  "still",
+  "team",
+  "that",
+  "the",
+  "them",
+  "this",
+  "today",
+  "what",
+  "with",
+  "you",
+  "your",
+]);
 const IP = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 const LOCAL_HOST = /\b[\w.-]+\.(?:local|internal)\b/gi;
 const OUR_NAME = /\b(?:my|our)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/g;
@@ -8,6 +42,7 @@ const OUR_NAME = /\b(?:my|our)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/g;
 /**
  * Drops private-looking terms before a query leaves the machine.
  * Words in the current message stay: the user chose to send them.
+ * The caller passes one thread's past text. Other threads are not scanned.
  */
 export function filterQuery(
   query: string,
@@ -34,6 +69,7 @@ export function filterQuery(
   const past = new Set(words(pastUserText));
   const publicWords = new Set(publicTerms.flatMap((term) => words(term)));
   const kept = words(next).filter((word) => {
+    if (STOPWORDS.has(word)) return true;
     if (past.has(word) && !current.has(word) && !publicWords.has(word)) {
       removed.push(word);
       return false;

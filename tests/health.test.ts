@@ -30,6 +30,7 @@ describe("GET /api/health", () => {
         providers: { groq: true, tavily: false, gemini: false, exa: false },
         setup: { ready: false, missing: ["TAVILY_API_KEY"] },
         quotas: { tavilyCreditsToday: 0 },
+        demoTimeZone: "Asia/Kolkata",
       });
       expect(body).not.toContain(secret);
     } finally {

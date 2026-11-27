@@ -18,6 +18,7 @@ export type HealthBody = {
   quotas: {
     tavilyCreditsToday: number;
   };
+  demoTimeZone: string;
 };
 
 /** Booleans and counts only. Key material never leaves the process. */
@@ -39,6 +40,7 @@ export function healthBody(env: Env, db?: DatabaseSync, now = new Date()): Healt
     },
     setup: { ready: missing.length === 0, missing },
     quotas: { tavilyCreditsToday: credits },
+    demoTimeZone: env.USER_TIMEZONE,
   };
 }
 

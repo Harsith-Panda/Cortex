@@ -1,6 +1,4 @@
 import type { DatabaseSync } from "node:sqlite";
-import { locateEvidence } from "../core/freshness/region";
-import { isFirstParty } from "../core/freshness/party";
 import { WINDOWS, classifyVolatility } from "../core/freshness/volatility";
 import { insertRecordedClaim } from "../core/freshness/store";
 import { turnCount } from "../core/ledger/list";
@@ -11,6 +9,7 @@ import { localDate, formatIso } from "../core/time/zone";
 
 export const DEMO_THREAD = "demo";
 
+/** Replay fixtures only. Seeded claims do not point at these pages. */
 export const DEMO_PAGES: Record<string, string> = {
   "https://www.hubspot.com/pricing": "<p>The HubSpot Starter plan costs $20 per month.</p>",
   "https://www.salesforce.com/pricing": "<p>The Salesforce Starter plan costs $25 per month.</p>",
@@ -22,11 +21,11 @@ export const DEMO_PAGES: Record<string, string> = {
 };
 
 const TOOLS = [
-  ["HubSpot", "https://www.hubspot.com/pricing", "The HubSpot Starter plan costs $20 per month.", "$20"],
-  ["Salesforce", "https://www.salesforce.com/pricing", "The Salesforce Starter plan costs $25 per month.", "$25"],
-  ["Pipedrive", "https://www.pipedrive.com/pricing", "The Pipedrive Essential plan costs $14 per month.", "$14"],
-  ["Zoho", "https://www.zoho.com/crm/pricing", "The Zoho CRM Standard plan costs $14 per month.", "$14"],
-  ["Close", "https://www.close.com/pricing", "The Close Startup plan costs $49 per month.", "$49"],
+  ["HubSpot", "$20"],
+  ["Salesforce", "$25"],
+  ["Pipedrive", "$14"],
+  ["Zoho", "$14"],
+  ["Close", "$49"],
 ] as const;
 
 /** Writes the three sample conversations onto the dates those phrases resolve to. */
@@ -56,8 +55,8 @@ export function seedDemo(db: DatabaseSync, clock: Clock, timeZone: string): bool
     seeded: true,
   });
   void userMonday;
-  for (const [entity, url, quote, value] of TOOLS) {
-    record(db, assistantMonday, entity, "price", value, quote, url, mondayAt);
+  for (const [entity, value] of TOOLS) {
+    record(db, assistantMonday, entity, "price", value, mondayAt);
   }
 
   const novAt = instantOn(november.startDate, timeZone);
@@ -79,7 +78,7 @@ export function seedDemo(db: DatabaseSync, clock: Clock, timeZone: string): bool
     intent: "fresh",
     seeded: true,
   });
-  record(db, novAnswer, "Neon", "price", "$19", "The Neon Launch plan costs $19 per month.", "https://neon.tech/pricing", novAt);
+  record(db, novAnswer, "Neon", "price", "$19", novAt);
 
   const tueAt = instantOn(tuesday.startDate, timeZone);
   insertTurn(db, {
@@ -100,16 +99,7 @@ export function seedDemo(db: DatabaseSync, clock: Clock, timeZone: string): bool
     intent: "fresh",
     seeded: true,
   });
-  record(
-    db,
-    tueAnswer,
-    "Neon",
-    "price",
-    "$19",
-    "The Neon Postgres plan costs $19 per month.",
-    "https://neon.tech/docs/postgres",
-    tueAt,
-  );
+  record(db, tueAnswer, "Neon", "price", "$19", tueAt);
   return true;
 }
 
@@ -119,29 +109,24 @@ function record(
   entity: string,
   attribute: string,
   value: string,
-  quote: string,
-  url: string,
   observedAt: Date,
 ): void {
-  const page = DEMO_PAGES[url] ?? "";
-  const located = locateEvidence(page, quote);
-  const classified = classifyVolatility({ entity, attribute, quote });
-  const domain = new URL(url).hostname;
+  const classified = classifyVolatility({ entity, attribute });
   insertRecordedClaim(db, {
     turnId,
     entity,
     attribute,
     value,
-    quote,
-    sourceUrl: url,
-    sourceDomain: domain,
-    firstParty: isFirstParty(entity, url),
+    quote: null,
+    sourceUrl: null,
+    sourceDomain: null,
+    firstParty: false,
     observedAt,
     volatility: classified.volatility,
     trustS: WINDOWS[classified.volatility].trustS,
     shelfS: WINDOWS[classified.volatility].shelfS,
-    evidenceHash: located?.hash ?? "",
-    evidenceNorm: located?.region ?? quote,
+    evidenceHash: null,
+    evidenceNorm: null,
   });
 }
 

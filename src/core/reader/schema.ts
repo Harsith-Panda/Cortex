@@ -17,6 +17,10 @@ export const readerClaimSchema = z
 
 export type ReaderClaim = z.infer<typeof readerClaimSchema>;
 
+export const readerOutputSchema = z.object({
+  claims: z.array(readerClaimSchema).max(8),
+}).strict();
+
 export const READER_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,

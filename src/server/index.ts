@@ -1,7 +1,8 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { handleTurn } from "../core/orchestrator/turn";
-import { routerSchema } from "../core/router/intent";
+import { READER_JSON_SCHEMA, readerOutputSchema } from "../core/reader/schema";
+import { ROUTER_JSON_SCHEMA, routerSchema } from "../core/router/intent";
 import { systemClock } from "../core/time/clock";
 import { openLedger } from "../core/ledger/db";
 import { Limiter } from "../llm/limiter";
@@ -56,13 +57,15 @@ const app = await createApp(env, client, {
       const result = await runRole({
         role,
         env,
+        // Gemini stays off: free prompts may be used for training, and the airlock does not cover the speaker prompt yet.
         allowGemini: false,
         messages,
         transport,
         limiter,
         clock,
         db,
-        schema: role === "router" ? routerSchema : undefined,
+        schema: role === "router" ? routerSchema : role === "reader" ? readerOutputSchema : undefined,
+        jsonSchema: role === "router" ? ROUTER_JSON_SCHEMA : role === "reader" ? READER_JSON_SCHEMA : undefined,
       });
       if (!result.ok || result.degraded) return { ok: false };
       return { ok: true, text: result.text };

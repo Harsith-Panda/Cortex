@@ -1,0 +1,134 @@
+import type { CardRow, CortexEvent } from "../../shared/events";
+import { nearestUserTurns } from "../ledger/list";
+import { parseMath } from "../router/intent";
+import { speak, templateSummary, type SpeakerRow } from "../speaker/speak";
+import type { TimeWindow } from "../time/resolve";
+import { persistTurn } from "./persist";
+import { NO_SOURCE, type WorkingRow } from "./rows";
+import type { TurnDeps, TurnInput } from "./turn";
+
+const BUSY = "Model busy, showing verified facts only";
+
+export async function narrate(
+  input: TurnInput,
+  deps: TurnDeps,
+  rows: WorkingRow[],
+  notes: string[],
+  empty: boolean,
+  windows: TimeWindow[],
+): Promise<{ text: string; events: CortexEvent[] }> {
+  const events: CortexEvent[] = [];
+  const factual = rows.filter(narratable);
+  const speakerRows: SpeakerRow[] = factual.map((row, index) => ({
+    id: `r${index + 1}`,
+    entity: row.entity,
+    attribute: row.attribute,
+    value: row.value,
+    quote: row.quote ?? "",
+    sourceUrl: row.sourceUrl ?? "",
+  }));
+  const prefix: string[] = [];
+  if (rows.some((row) => row.seeded)) prefix.push("Demo history.");
+  if (empty) {
+    const looked = windows.map((window) => window.reading).join(" ");
+    const nearest = windows[0] ? nearestUserTurns(deps.db, input.threadId, windows[0].startDate) : [];
+    const nearestText = nearest.length > 0 ? ` Nearest: ${nearest.map((turn) => turn.localDate).join(", ")}.` : "";
+    const text = `${looked || "I looked through the ledger."} I don't have a record for that day.${nearestText} I can look it up fresh.`;
+    events.push({ event: "token", text });
+    return { text, events };
+  }
+  // The number guard reads the whole narrative, so this is one verified block, not a live stream.
+  const spoken = await speak({
+    userMessage: input.message,
+    now: deps.clock.now().toISOString(),
+    timeZone: input.timeZone,
+    rows: speakerRows,
+    notes: [
+      ...notes,
+      ...factual.flatMap((row) => (row.note?.startsWith("per ") ? [`${row.entity} ${row.note}`] : [])),
+      "Do not say a claim is confirmed unless its verdict is confirmed_live.",
+    ],
+    complete: (messages) => deps.complete("speaker", messages),
+  });
+  if (spoken.degraded) events.push({ event: "degraded", reason: BUSY });
+  const attribution = factual
+    .filter((row) => row.note?.startsWith("per "))
+    .map((row) => `${row.entity} ${row.note}`)
+    .join(" ");
+  const text = [prefix.join(" "), spoken.text, attribution, notes.join(" ")].filter((part) => part.trim().length > 0).join(" ");
+  events.push({ event: "token", text });
+  const sources = factual
+    .filter((row) => row.sourceUrl)
+    .map((row, index) => ({ id: `r${index + 1}`, url: row.sourceUrl ?? "", seeded: row.seeded }));
+  if (sources.length > 0) events.push({ event: "sources", sources });
+  const unproven = rows.some((row) => row.claim && (!row.sourceUrl || !row.quote));
+  return { text: unproven ? `${text} ${NO_SOURCE}` : text, events };
+}
+
+export async function* chatTurn(
+  input: TurnInput,
+  deps: TurnDeps,
+  intent: "chat" | "meta",
+  now: Date,
+): AsyncGenerator<CortexEvent> {
+  const math = parseMath(input.message);
+  const rows: CardRow[] = math == null
+    ? []
+    : [{
+      id: "r1",
+      entity: "calculation",
+      attribute: "result",
+      value: String(math),
+      quote: null,
+      sourceUrl: null,
+      zone: null,
+      asOf: null,
+      verdict: "served",
+      seeded: false,
+      kind: "figure",
+      residualRisk: false,
+      note: "computed, not from the web",
+    }];
+  yield { event: "card", rows };
+  const spoken = await speak({
+    userMessage: input.message,
+    now: now.toISOString(),
+    timeZone: input.timeZone,
+    rows: rows.map((row) => ({
+      id: row.id,
+      entity: row.entity,
+      attribute: row.attribute,
+      value: row.value,
+      quote: "",
+      sourceUrl: "",
+    })),
+    notes: ["No web evidence. Do not invent a source."],
+    complete: (messages) => deps.complete("speaker", messages),
+  });
+  const fallback = intent === "meta"
+    ? "Cortex keeps claims with a shelf life. I confirm a claim only after checking its page on this turn."
+    : math != null
+      ? templateSummary(rows.map((row) => ({
+        id: row.id,
+        entity: row.entity,
+        attribute: row.attribute,
+        value: row.value,
+        quote: "",
+        sourceUrl: "",
+      })))
+      : "I can answer that without searching the web.";
+  const text = spoken.degraded ? fallback : spoken.text;
+  if (spoken.degraded) yield { event: "degraded", reason: BUSY };
+  yield { event: "token", text };
+  persistTurn(input, deps, intent, input.message, text, [], now);
+  yield { event: "done", text };
+}
+
+function narratable(row: WorkingRow): boolean {
+  if (row.seeded && row.verdict === "confirmed_live") return false;
+  if (row.id.startsWith("t")) return true;
+  if (row.verdict === "served" || row.verdict === "confirmed_live" || row.verdict === "changed" || row.verdict === "new_since") {
+    return true;
+  }
+  return Boolean(row.seeded && row.claim);
+}

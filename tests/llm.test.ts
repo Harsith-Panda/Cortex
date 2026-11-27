@@ -12,6 +12,8 @@ import { completeJson, completeText } from "../src/llm/client";
 import { durationMs, Limiter } from "../src/llm/limiter";
 import { missingModelIds } from "../src/llm/models";
 import { loadFixtures, replayKey, replayTransport } from "../src/llm/replay";
+import { READER_JSON_SCHEMA } from "../src/core/reader/schema";
+import { ROUTER_JSON_SCHEMA } from "../src/core/router/intent";
 import { runRole } from "../src/llm/roles";
 import { fetchTransport } from "../src/llm/transport";
 import type { ChatMessage } from "../src/llm/types";
@@ -287,6 +289,56 @@ describe("scripted model server", () => {
     } finally {
       db2.close();
       await alwaysBad.close();
+    }
+  });
+
+  it("sends JSON schema for the reader and the router", async () => {
+    const seen: Array<{ roleHint: string; schema: unknown }> = [];
+    const server = await withServer(({ body }) => {
+      const parsed = body as { messages: Array<{ content: string }>; response_format?: { json_schema?: { schema: unknown } } };
+      seen.push({
+        roleHint: parsed.messages.at(-1)?.content ?? "",
+        schema: parsed.response_format?.json_schema?.schema,
+      });
+      const answer = parsed.messages.at(-1)?.content === "read"
+        ? { claims: [] }
+        : { intent: "fresh", queries: ["supabase price"] };
+      return json(200, chat(JSON.stringify(answer)));
+    });
+    const db = openLedger(":memory:");
+    try {
+      await runRole({
+        role: "router",
+        env: env(),
+        allowGemini: false,
+        messages: [{ role: "user", content: "route" }],
+        transport: fetchTransport(),
+        limiter: new Limiter(),
+        clock,
+        db,
+        schema: z.object({ intent: z.string(), queries: z.array(z.string()) }),
+        jsonSchema: ROUTER_JSON_SCHEMA,
+        endpoints: endpoints(server.baseUrl),
+      });
+      await runRole({
+        role: "reader",
+        env: env(),
+        allowGemini: false,
+        messages: [{ role: "user", content: "read" }],
+        transport: fetchTransport(),
+        limiter: new Limiter(),
+        clock,
+        db,
+        schema: z.object({ claims: z.array(z.unknown()) }),
+        jsonSchema: READER_JSON_SCHEMA,
+        endpoints: endpoints(server.baseUrl),
+      });
+      expect(seen).toHaveLength(2);
+      expect(JSON.stringify(seen[0]?.schema)).toContain("intent");
+      expect(JSON.stringify(seen[1]?.schema)).toContain("quote_ids");
+    } finally {
+      db.close();
+      await server.close();
     }
   });
 

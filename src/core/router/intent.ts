@@ -9,6 +9,16 @@ export const routerSchema = z
   })
   .strict();
 
+export const ROUTER_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["intent", "queries"],
+  properties: {
+    intent: { type: "string", enum: [...INTENTS] },
+    queries: { type: "array", maxItems: 3, items: { type: "string" } },
+  },
+} as const;
+
 export type RoutedIntent = {
   intent: Intent;
   confidence: number;

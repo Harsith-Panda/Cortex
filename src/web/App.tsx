@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 type Health = {
   mode: "live" | "replay";
   setup: { ready: boolean; missing: string[] };
+  demoTimeZone: string;
 };
 
 const LINKS: Record<string, { href: string; label: string }> = {
@@ -98,7 +99,9 @@ export function App() {
     <main className="mx-auto flex min-h-svh max-w-3xl flex-col gap-4 p-4">
       <header className="flex items-baseline justify-between">
         <h1 className="text-xl font-semibold">Cortex</h1>
-        <p className="text-sm text-muted-foreground">{health.mode}</p>
+        <p className="text-sm text-muted-foreground">
+          {health.mode}. Demo history was created for {health.demoTimeZone}.
+        </p>
       </header>
       <div className="flex flex-col gap-2">
         {rows.map((row) => (
