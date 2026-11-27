@@ -1,1 +1,44 @@
+# macOS
 ._*
+.DS_Store
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# Secrets (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Local database and caches (the DB holds a user's private chat memory)
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.cache/
+tmp/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Private planning and agent working files (not part of the submission)
+.local/
+*.local.md
+.cursor/
+.claude/
+.agents/
+
+# Editors
+.vscode/
+.idea/
+
+# Eval scratch output (final result files in evals/results/ ARE committed)
+evals/tmp/

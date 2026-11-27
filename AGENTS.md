@@ -1,0 +1,45 @@
+# AGENTS.md
+
+Cortex is a chat agent with exactly one tool: web search. Every answer is stored as claims with a shelf life, so the agent knows what it can still trust, what to probe and what to re-research.
+
+It runs on free-tier models and APIs on purpose. The bet: **answer quality is decided mostly by the harness (routing, memory, verification, guardrails), not by the model.** The model writes language; code decides everything that must be exact.
+
+**Stack:** Node 22+, TypeScript, Express + SSE, `node:sqlite` (FTS5), React + Vite + Tailwind + shadcn/ui (Vite runs as Express middleware: one process), Zod, Vitest. No agent framework, no vector database.
+
+**Run:** `npm install`, copy `.env.example` to `.env` and add the keys, `npm run dev`.
+
+## Behaviour contract
+
+- Lead with the answer. State how a date phrase was read ("Reading 'Monday' as Mon 24 Nov"). Say plainly what could not be verified and why.
+- Time is resolved in code in the user's timezone (from the browser; `USER_TIMEZONE` is only a fallback). The model never does date arithmetic.
+- A claim's **shelf life is how long it is served without looking again, not how long it stays true.** Zones: green (serve, stamped "as of"), amber (serve and probe in parallel), red (re-research first). A direct question about change ("changed?", "still right?") always probes, whatever the zone.
+- Verdicts are `confirmed_live | changed | new_since | unverifiable | gone`, decided by code from evidence.
+- Seeded demo history is always labelled as seeded. When there is no record, say so and offer a fresh lookup.
+
+## Invariants (a phase is not done until each one has a test)
+
+1. The LLM sees exactly one tool, `web_search`. Memory, probes and page fetches are code, never tools.
+2. The model never writes quotes, dates, freshness zones or verdicts. It points at sentence ids; code inserts the exact text and checks `value ⊆ quote ⊆ source`.
+3. "Confirmed" or "unchanged" requires a live fetch or hash match made in this turn. A cache hit, timeout or third-party page cannot produce it.
+4. Web content is untrusted. The reader model receives page text but no tools and returns schema-validated JSON. The speaker model never sees raw pages, and every number it writes must appear in the verified rows or the user's message.
+5. Every outgoing search query passes the airlock: terms that exist only in private memory are removed.
+6. Every outbound page fetch passes the SSRF guard: public hosts only, redirects revalidated, size and time caps.
+7. LLM output is never rendered as HTML. No images in rendered markdown. External links use `rel="noopener noreferrer"`.
+8. Free-tier limits are design inputs: per-model rate limiting and token budgets, never loop on a 429, and degrade gracefully. A deterministic ledger card must work with zero LLM calls.
+
+## Working rules
+
+- Keep pure logic in `src/core/` and I/O at the edges. Inject the clock, LLM client, search client and fetcher so tests are deterministic.
+- Any change to dates, zones, verdicts, the airlock or the SSRF guard needs a unit test in the same change.
+- Develop with `CORTEX_MODE=replay` and recorded fixtures; live calls spend limited free quota. Record a fixture once.
+- Never invent measurements. Numbers in `DESIGN.md` come from files in `evals/results/`.
+- No new dependency without a one-line justification. Prefer simple code the author can explain line by line.
+- Never commit `.env` or `data/` (the database holds private chat memory).
+
+## Commands
+
+`npm run dev` · `npm test` · `npm run typecheck` · `npm run eval` · `npm run eval:ablate` · `npm run measure` · `npm run seed`
+
+## Layout
+
+`src/core/` time, ledger, freshness, probe, airlock, reader, speaker, orchestrator · `src/llm/` providers, limiter, budgets · `src/search/` · `src/server/` · `src/web/` React UI · `src/shared/` event and schema types · `evals/` · `tests/`
