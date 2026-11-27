@@ -1,20 +1,84 @@
 import path from "node:path";
+import type { DatabaseSync } from "node:sqlite";
 import express, { type Express } from "express";
+import { z } from "zod";
 import { createServer as createViteServer } from "vite";
+import { listThreadTurns, listThreads } from "../core/ledger/list";
+import { latestClaims } from "../core/ledger/list";
+import type { Clock } from "../core/time/clock";
+import type { TurnInput } from "../core/orchestrator/turn";
+import { encodeEvent, type CortexEvent } from "../shared/events";
 import type { Env } from "./env";
 import { healthBody } from "./health";
 import { securityHeaders } from "./security";
+import { DEMO_THREAD } from "./demo";
 
 export type ClientMode = "vite" | "static" | "none";
 
-export async function createApp(env: Env, client: ClientMode): Promise<Express> {
+export type AppContext = {
+  db: DatabaseSync;
+  clock: Clock;
+  handle: (input: TurnInput) => AsyncGenerator<CortexEvent>;
+};
+
+const chatBody = z.object({
+  message: z.string().trim().min(1).max(4_000),
+  threadId: z.string().trim().min(1).max(80).optional(),
+  timeZone: z.string().trim().min(1).max(80).optional(),
+});
+
+export async function createApp(env: Env, client: ClientMode, ctx?: AppContext): Promise<Express> {
   const app = express();
   app.disable("x-powered-by");
   app.use(securityHeaders(client === "vite"));
   app.use(express.json({ limit: "64kb" }));
 
   app.get("/api/health", (_req, res) => {
-    res.json(healthBody(env));
+    res.json(healthBody(env, ctx?.db, ctx?.clock.now()));
+  });
+
+  app.get("/api/threads", (_req, res) => {
+    res.json({ threads: ctx ? listThreads(ctx.db) : [] });
+  });
+
+  app.get("/api/threads/:id", (req, res) => {
+    if (!ctx) {
+      res.json({ turns: [] });
+      return;
+    }
+    res.json({ turns: listThreadTurns(ctx.db, String(req.params.id)) });
+  });
+
+  app.get("/api/ledger", (req, res) => {
+    const thread = typeof req.query.thread === "string" ? req.query.thread : DEMO_THREAD;
+    res.json({ claims: ctx ? latestClaims(ctx.db, thread, 50) : [] });
+  });
+
+  app.post("/api/chat", async (req, res) => {
+    const parsed = chatBody.safeParse(req.body);
+    if (!parsed.success || !ctx) {
+      res.status(parsed.success ? 503 : 400).json({ ok: false, message: parsed.success ? "Chat is not ready." : "Message is invalid." });
+      return;
+    }
+    const timeZone = validZone(parsed.data.timeZone) ? parsed.data.timeZone! : env.USER_TIMEZONE;
+    res.setHeader("content-type", "text/event-stream; charset=utf-8");
+    res.setHeader("cache-control", "no-cache");
+    res.setHeader("connection", "keep-alive");
+    res.flushHeaders();
+    const input: TurnInput = {
+      message: parsed.data.message,
+      threadId: parsed.data.threadId ?? DEMO_THREAD,
+      timeZone,
+    };
+    try {
+      for await (const event of ctx.handle(input)) {
+        res.write(encodeEvent(event));
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Turn failed.";
+      res.write(encodeEvent({ event: "error", message }));
+    }
+    res.end();
   });
 
   if (client === "vite") {
@@ -42,4 +106,14 @@ export async function createApp(env: Env, client: ClientMode): Promise<Express> 
   }
 
   return app;
+}
+
+function validZone(timeZone: string | undefined): boolean {
+  if (!timeZone) return false;
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
 }

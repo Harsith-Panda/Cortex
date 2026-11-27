@@ -1,3 +1,5 @@
+import type { DatabaseSync } from "node:sqlite";
+import { readUsage, utcDay } from "../llm/usage";
 import type { Env } from "./env";
 
 export type HealthBody = {
@@ -9,10 +11,23 @@ export type HealthBody = {
     gemini: boolean;
     exa: boolean;
   };
+  setup: {
+    ready: boolean;
+    missing: string[];
+  };
+  quotas: {
+    tavilyCreditsToday: number;
+  };
 };
 
-/** Booleans only. Key material never leaves the process. */
-export function healthBody(env: Env): HealthBody {
+/** Booleans and counts only. Key material never leaves the process. */
+export function healthBody(env: Env, db?: DatabaseSync, now = new Date()): HealthBody {
+  const missing = [
+    env.GROQ_API_KEY.length === 0 ? "GROQ_API_KEY" : "",
+    env.TAVILY_API_KEY.length === 0 ? "TAVILY_API_KEY" : "",
+  ].filter((key) => key.length > 0);
+  const day = utcDay(now);
+  const credits = db ? readUsage(db, "tavily", "basic", day).requests : 0;
   return {
     ok: true,
     mode: env.CORTEX_MODE,
@@ -22,6 +37,8 @@ export function healthBody(env: Env): HealthBody {
       gemini: env.GEMINI_API_KEY.length > 0,
       exa: env.EXA_API_KEY.length > 0,
     },
+    setup: { ready: missing.length === 0, missing },
+    quotas: { tavilyCreditsToday: credits },
   };
 }
 

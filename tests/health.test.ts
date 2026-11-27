@@ -28,6 +28,8 @@ describe("GET /api/health", () => {
         ok: true,
         mode: "replay",
         providers: { groq: true, tavily: false, gemini: false, exa: false },
+        setup: { ready: false, missing: ["TAVILY_API_KEY"] },
+        quotas: { tavilyCreditsToday: 0 },
       });
       expect(body).not.toContain(secret);
     } finally {
