@@ -22,12 +22,17 @@ export type FetchOk = {
   status: number;
   contentType: string;
   text: string;
+  etag: string | null;
+  lastModified: string | null;
 };
 
 export type FetchFailure = {
   ok: false;
   url: string;
-  reason: "ssrf" | "dns" | "timeout" | "too_large" | "bad_type" | "http" | "redirects";
+  reason: "ssrf" | "dns" | "timeout" | "too_large" | "bad_type" | "http" | "redirects" | "not_modified";
+  status?: number;
+  etag?: string | null;
+  lastModified?: string | null;
 };
 
 export type FetchResult = FetchOk | FetchFailure;
@@ -36,6 +41,9 @@ export type FetchDeps = {
   lookupHost?: (hostname: string) => Promise<string[]>;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** Test and fixture-server only. Production fetches stay on public hosts. */
+  allowLoopback?: boolean;
+  headers?: Record<string, string>;
 };
 
 /** Fetches a search result URL. Redirects are checked again. JS is never run. */
@@ -46,14 +54,14 @@ export async function fetchPage(rawUrl: string, deps: FetchDeps = {}): Promise<F
   let current = rawUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    const guard = await guardUrl(current, lookupHost);
+    const guard = await guardUrl(current, lookupHost, deps.allowLoopback === true);
     if (!guard.ok) return { ok: false, url: current, reason: guard.reason };
     let response: Response;
     try {
       response = await fetchImpl(guard.url, {
         method: "GET",
         redirect: "manual",
-        headers: { accept: "text/html,application/json,text/plain,application/xml", "user-agent": USER_AGENT },
+        headers: requestHeaders(deps.headers),
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
@@ -71,8 +79,18 @@ export async function fetchPage(rawUrl: string, deps: FetchDeps = {}): Promise<F
       }
       continue;
     }
+    if (response.status === 304) {
+      return {
+        ok: false,
+        url: guard.url,
+        reason: "not_modified",
+        status: 304,
+        etag: response.headers.get("etag"),
+        lastModified: response.headers.get("last-modified"),
+      };
+    }
     if (response.status < 200 || response.status >= 300) {
-      return { ok: false, url: guard.url, reason: "http" };
+      return { ok: false, url: guard.url, reason: "http", status: response.status };
     }
     const contentType = response.headers.get("content-type") ?? "";
     if (!typeAllowed(contentType)) return { ok: false, url: guard.url, reason: "bad_type" };
@@ -82,14 +100,24 @@ export async function fetchPage(rawUrl: string, deps: FetchDeps = {}): Promise<F
     }
     const body = await readCapped(response);
     if (!body.ok) return { ok: false, url: guard.url, reason: "too_large" };
-    return { ok: true, url: guard.url, status: response.status, contentType, text: body.text };
+    return {
+      ok: true,
+      url: guard.url,
+      status: response.status,
+      contentType,
+      text: body.text,
+      etag: response.headers.get("etag"),
+      lastModified: response.headers.get("last-modified"),
+    };
   }
   return { ok: false, url: current, reason: "redirects" };
 }
 
-async function guardUrl(rawUrl: string, lookupHost: (hostname: string) => Promise<string[]>): Promise<
-  { ok: true; url: string } | { ok: false; reason: "ssrf" | "dns" }
-> {
+async function guardUrl(
+  rawUrl: string,
+  lookupHost: (hostname: string) => Promise<string[]>,
+  allowLoopback: boolean,
+): Promise<{ ok: true; url: string } | { ok: false; reason: "ssrf" | "dns" }> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -98,7 +126,9 @@ async function guardUrl(rawUrl: string, lookupHost: (hostname: string) => Promis
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return { ok: false, reason: "ssrf" };
   if (url.username || url.password) return { ok: false, reason: "ssrf" };
-  if (isBlockedHost(url.hostname)) return { ok: false, reason: "ssrf" };
+  if (isBlockedHost(url.hostname) && !(allowLoopback && isLoopbackHost(url.hostname))) {
+    return { ok: false, reason: "ssrf" };
+  }
   let addresses: string[];
   try {
     addresses = isIP(url.hostname) !== 0 ? [url.hostname] : await lookupHost(url.hostname);
@@ -106,9 +136,37 @@ async function guardUrl(rawUrl: string, lookupHost: (hostname: string) => Promis
     return { ok: false, reason: "dns" };
   }
   if (addresses.length === 0 || addresses.some((address) => isBlockedAddress(address))) {
+    if (allowLoopback && addresses.length > 0 && addresses.every(isLoopbackAddress)) {
+      return { ok: true, url: url.toString() };
+    }
     return { ok: false, reason: "ssrf" };
   }
   return { ok: true, url: url.toString() };
+}
+
+function requestHeaders(extra: Record<string, string> | undefined): Record<string, string> {
+  const headers: Record<string, string> = {
+    accept: "text/html,application/json,text/plain,application/xml",
+    "user-agent": USER_AGENT,
+    "cache-control": "no-cache",
+  };
+  if (!extra) return headers;
+  for (const name of ["if-none-match", "if-modified-since", "cache-control"]) {
+    const value = extra[name];
+    if (value && !/[\r\n]/.test(value)) headers[name] = value;
+  }
+  return headers;
+}
+
+function isLoopbackHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  return host === "localhost" || host.endsWith(".localhost") || isLoopbackAddress(host);
+}
+
+function isLoopbackAddress(address: string): boolean {
+  const mapped = address.toLowerCase().startsWith("::ffff:") ? address.slice(7) : address;
+  if (mapped === "::1") return true;
+  return isIP(mapped) === 4 && mapped.startsWith("127.");
 }
 
 async function defaultLookup(hostname: string): Promise<string[]> {
