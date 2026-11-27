@@ -1,0 +1,191 @@
+import type { DatabaseSync } from "node:sqlite";
+import { formatIso, localDate } from "../time/zone";
+
+export const INTENTS = ["fresh", "recall", "recheck", "followup", "chat", "meta"] as const;
+export type Intent = (typeof INTENTS)[number];
+
+export type NewTurn = {
+  threadId: string;
+  role: "user" | "assistant";
+  text: string;
+  at: Date;
+  timeZone: string;
+  intent: Intent | null;
+  seeded: boolean;
+};
+
+export type Turn = {
+  id: number;
+  threadId: string;
+  role: "user" | "assistant";
+  text: string;
+  utcTs: string;
+  timeZone: string;
+  localDate: string;
+  intent: Intent | null;
+  seeded: boolean;
+};
+
+export type NewClaim = {
+  turnId: number;
+  entity: string;
+  attribute: string;
+  value: string;
+  quote?: string | null;
+  observedAt: Date;
+};
+
+export type ClaimHit = {
+  id: number;
+  turnId: number;
+  entity: string;
+  attribute: string;
+  value: string;
+  quote: string | null;
+  observedAt: string;
+};
+
+export type RecallQuery = {
+  threadId?: string;
+  startDate?: string;
+  endDate?: string;
+  topic?: string;
+  limit?: number;
+};
+
+type TurnRow = {
+  id: number;
+  thread_id: string;
+  role: "user" | "assistant";
+  text: string;
+  utc_ts: string;
+  tz: string;
+  local_date: string;
+  intent: Intent | null;
+  seeded: number;
+};
+
+type ClaimRow = {
+  id: number;
+  turn_id: number;
+  entity: string;
+  attribute: string;
+  value: string;
+  quote: string | null;
+  observed_at: string;
+};
+
+export function insertTurn(db: DatabaseSync, turn: NewTurn): number {
+  const date = formatIso(localDate(turn.at, turn.timeZone));
+  const result = db
+    .prepare(
+      `INSERT INTO turns (thread_id, role, text, utc_ts, tz, local_date, intent, seeded)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      turn.threadId,
+      turn.role,
+      turn.text,
+      turn.at.toISOString(),
+      turn.timeZone,
+      date,
+      turn.intent,
+      turn.seeded ? 1 : 0,
+    );
+  return Number(result.lastInsertRowid);
+}
+
+export function insertClaim(db: DatabaseSync, claim: NewClaim): number {
+  const result = db
+    .prepare(
+      `INSERT INTO claims (turn_id, entity, attribute, value, quote, observed_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      claim.turnId,
+      claim.entity,
+      claim.attribute,
+      claim.value,
+      claim.quote ?? null,
+      claim.observedAt.toISOString(),
+    );
+  return Number(result.lastInsertRowid);
+}
+
+export function recallTurns(db: DatabaseSync, query: RecallQuery): Turn[] {
+  const rows = selectRecall<TurnRow>(db, "turns", "turns_fts", query);
+  return rows.map((row) => ({
+    id: Number(row.id),
+    threadId: row.thread_id,
+    role: row.role,
+    text: row.text,
+    utcTs: row.utc_ts,
+    timeZone: row.tz,
+    localDate: row.local_date,
+    intent: row.intent,
+    seeded: row.seeded === 1,
+  }));
+}
+
+export function recallClaims(db: DatabaseSync, query: RecallQuery): ClaimHit[] {
+  const rows = selectRecall<ClaimRow>(db, "claims", "claims_fts", query, {
+    dateColumn: null,
+    threadColumn: null,
+  });
+  return rows.map((row) => ({
+    id: Number(row.id),
+    turnId: Number(row.turn_id),
+    entity: row.entity,
+    attribute: row.attribute,
+    value: row.value,
+    quote: row.quote,
+    observedAt: row.observed_at,
+  }));
+}
+
+function selectRecall<T>(
+  db: DatabaseSync,
+  table: "turns" | "claims",
+  fts: "turns_fts" | "claims_fts",
+  query: RecallQuery,
+  columns: { dateColumn: "local_date" | null; threadColumn: "thread_id" | null } = {
+    dateColumn: "local_date",
+    threadColumn: "thread_id",
+  },
+): T[] {
+  const where: string[] = [];
+  const params: Array<string | number> = [];
+  let from: string = table;
+
+  if (query.topic !== undefined) {
+    const match = toFtsMatch(query.topic);
+    if (!match) return [];
+    from = `${table} JOIN ${fts} ON ${fts}.rowid = ${table}.id`;
+    where.push(`${fts} MATCH ?`);
+    params.push(match);
+  }
+  if (query.threadId && columns.threadColumn) {
+    where.push(`${table}.${columns.threadColumn} = ?`);
+    params.push(query.threadId);
+  }
+  if (query.startDate && columns.dateColumn) {
+    where.push(`${table}.${columns.dateColumn} >= ?`);
+    params.push(query.startDate);
+  }
+  if (query.endDate && columns.dateColumn) {
+    where.push(`${table}.${columns.dateColumn} <= ?`);
+    params.push(query.endDate);
+  }
+
+  const orderColumn = table === "turns" ? "turns.utc_ts" : "claims.observed_at";
+  const sql = `SELECT ${table}.* FROM ${from}${where.length > 0 ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY ${orderColumn} DESC LIMIT ?`;
+  params.push(query.limit ?? 20);
+  return db.prepare(sql).all(...params) as T[];
+}
+
+/** Quote each word so FTS operators in the user's text cannot change the query. */
+export function toFtsMatch(topic: string): string | null {
+  const tokens = topic.match(/[\p{L}\p{N}]+/gu);
+  if (!tokens || tokens.length === 0) return null;
+  return tokens.map((token) => `"${token}"`).join(" AND ");
+}
