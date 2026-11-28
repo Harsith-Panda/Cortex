@@ -9,6 +9,7 @@ import {
   turnKey,
   type ListedTurn,
 } from "../ledger/list";
+import { fold, termIn } from "../ledger/match";
 import { SAME_SUBJECT, keyOverlap, topicTerms } from "../ledger/recall";
 import { memoryTerms, type MemoryAsk } from "../router/memory";
 import type { TimeWindow } from "../time/resolve";
@@ -39,7 +40,7 @@ export async function* recallTurn(
     const memory = persistTurn(input, deps, "recall", message, text, [], now, { outcome: "recall" });
     yield { event: "token", text };
     yield { event: "work_log", ...log, memory };
-    yield { event: "done", text, shape: "recall", checkedAt: deps.clock.now().toISOString() };
+    yield { event: "done", text, shape: "recall", checkedAt: deps.clock.now().toISOString(), userTurnId: memory.userTurnId, assistantTurnId: memory.assistantTurnId };
   };
 
   if (ask.kind === "summary") {
@@ -56,7 +57,7 @@ export async function* recallTurn(
     return;
   }
 
-  const matches = matchTurns(pool, terms);
+  const matches = matchTurns(deps, pool, terms);
   const best = matches[0]?.turn;
 
   if (!best) {
@@ -88,17 +89,21 @@ function poolFor(deps: TurnDeps, windows: TimeWindow[]): ListedTurn[] {
 }
 
 /** Answered questions that are about the asked subject, best first, newest first among equals. */
-function matchTurns(pool: ListedTurn[], terms: string[]): Array<{ turn: ListedTurn; score: number }> {
+function matchTurns(
+  deps: TurnDeps,
+  pool: ListedTurn[],
+  terms: string[],
+): Array<{ turn: ListedTurn; score: number }> {
   return pool
     .filter((turn) => turn.outcome === "answered" || turn.outcome === null || turn.provenance === "user")
-    .map((turn) => ({ turn, score: matchScore(terms, turn) }))
+    .map((turn) => ({ turn, score: matchScore(deps, terms, turn) }))
     .filter((match) => match.score >= 0.5)
     .sort((a, b) => b.score - a.score || Date.parse(b.turn.utcTs) - Date.parse(a.turn.utcTs));
 }
 
 /** The remembered question a subject refers to ("is the Tamil Nadu CM still right?"), or null. */
 export function rememberedQuestion(deps: TurnDeps, terms: string[]): ListedTurn | null {
-  const matches = matchTurns(poolFor(deps, []), terms).filter((match) => match.turn.provenance === "recorded");
+  const matches = matchTurns(deps, poolFor(deps, []), terms).filter((match) => match.turn.provenance === "recorded");
   return matches[0]?.turn ?? null;
 }
 
@@ -203,11 +208,28 @@ function bullets(turns: ListedTurn[], timeZone: string): string {
     .join("\n");
 }
 
-/** Share of the asked subject words found in the stored question's key or text. */
-function matchScore(terms: string[], turn: ListedTurn): number {
+/**
+ * Share of the asked subject words found in the question, its answer, or its stored claims.
+ * "What did I ask about in Marvel?" matches "Who is Doom" when the answer said Marvel Comics.
+ */
+function matchScore(deps: TurnDeps, terms: string[], turn: ListedTurn): number {
   if (terms.length === 0) return 0;
-  const have = new Set([...turnKey(turn).split(" "), ...topicTerms(turn.text)]);
-  return terms.filter((term) => have.has(term)).length / terms.length;
+  const reply = nextAssistantTurn(deps.db, turn);
+  const claims = reply ? claimsForTurn(deps.db, reply.id) : [];
+  const blob = [
+    turn.text,
+    askText(turn),
+    reply?.text ?? "",
+    ...claims.flatMap((claim) => [claim.entity, claim.attribute, claim.value, claim.quote ?? "", claim.sourceDomain ?? ""]),
+  ].join("\n");
+  const have = new Set([...turnKey(turn).split(" "), ...topicTerms(blob)].map((term) => term.toLowerCase()));
+  const foldedHave = new Set([...have].map((term) => fold(term)));
+  foldedHave.add(fold(blob));
+  // "spiderman" matches "Spider-Man"; "marvel" matches "Marvel Comics" in the answer.
+  return terms.filter((term) => {
+    const key = term.toLowerCase();
+    return have.has(key) || foldedHave.has(fold(term)) || termIn(blob, term) || [...have].some((h) => fold(h).includes(fold(term)) || fold(term).includes(fold(h)));
+  }).length / terms.length;
 }
 
 function summaryText(deps: TurnDeps, timeZone: string): string {

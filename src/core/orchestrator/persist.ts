@@ -17,6 +17,8 @@ export type MemoryResult = {
   /** Of the replaced ones, how many said the same thing again. */
   unchanged: number;
   topic: string;
+  userTurnId: number;
+  assistantTurnId: number;
 };
 
 export type PersistOptions = {
@@ -41,7 +43,7 @@ export function persistTurn(
 ): MemoryResult {
   const outcome = options.outcome ?? (rows.length > 0 ? "answered" : "unanswered");
   const key = outcome === "recall" || outcome === "chat" ? null : topicKey(options.topicText ?? userText) || null;
-  insertTurn(deps.db, {
+  const userTurnId = insertTurn(deps.db, {
     threadId: input.threadId,
     role: "user",
     text: userText,
@@ -66,7 +68,7 @@ export function persistTurn(
   });
   const pending = rows.flatMap((row) => (row.pendingClaim ? [row.pendingClaim] : []));
   if (outcome !== "answered" || pending.length === 0 || !key) {
-    return { outcome, saved: 0, replaced: 0, unchanged: 0, topic: key ?? "" };
+    return { outcome, saved: 0, replaced: 0, unchanged: 0, topic: key ?? "", userTurnId, assistantTurnId: assistantId };
   }
   const added: number[] = [];
   const seen = new Set<string>();
@@ -95,7 +97,7 @@ export function persistTurn(
     }));
   }
   const replaced = supersedeOlder(deps.db, key, added);
-  return { outcome, saved: added.length, replaced: replaced.replaced, unchanged: replaced.unchanged, topic: key };
+  return { outcome, saved: added.length, replaced: replaced.replaced, unchanged: replaced.unchanged, topic: key, userTurnId, assistantTurnId: assistantId };
 }
 
 /**

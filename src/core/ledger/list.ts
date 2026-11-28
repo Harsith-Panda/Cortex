@@ -306,7 +306,8 @@ function mapClaim(row: ClaimRow): ListedClaim {
 /** A user turn that memory may talk about: a real question or a stated fact, never a memory question or small talk. */
 function isRememberable(turn: ListedTurn): boolean {
   if (turn.role !== "user") return false;
-  if (turn.intent === "recall" || turn.intent === "chat" || turn.intent === "meta") return false;
+  // Follow-ups ("about which topic?") are not subjects of memory — only the root questions are.
+  if (turn.intent === "recall" || turn.intent === "chat" || turn.intent === "meta" || turn.intent === "followup") return false;
   if (turn.outcome === "recall" || turn.outcome === "chat") return false;
   return !isMemoryQuestion(turn.text);
 }
@@ -346,26 +347,32 @@ export function lastAnsweredTurn(db: DatabaseSync, threadId: string): ListedTurn
 
 /**
  * The root question of the current chat flow. Clarify/follow-up turns point at it via `resolved`.
- * "about which topic?" after "what year…?" still lands on the original "future of tech" ask, not the year ask.
+ * Includes unanswered roots: the speaker may have replied even when no claim passed the coverage gate,
+ * and "about which topic?" must still land on that question — not open a fresh search.
  */
 export function conversationAnchor(db: DatabaseSync, threadId: string): ListedTurn | null {
-  const latest = lastAnsweredTurn(db, threadId);
+  const latest = lastThreadSubject(db, threadId);
   if (!latest) return null;
   if (latest.intent !== "followup" && latest.intent !== "recall") return latest;
   const target = askText(latest);
-  if (!target || target === latest.text) {
-    // Follow-up without a resolved root: walk back to the newest non-followup answered ask.
-    const rows = db.prepare("SELECT * FROM turns WHERE thread_id = ? AND role = 'user' ORDER BY id DESC LIMIT 40").all(threadId) as TurnRow[];
-    return rows.map(mapTurn).filter(isRememberable).find((turn) =>
-      turn.intent !== "followup" && turn.intent !== "recall" && (turn.outcome === "answered" || turn.outcome === null || turn.provenance === "user"),
-    ) ?? latest;
-  }
   const rows = db.prepare("SELECT * FROM turns WHERE thread_id = ? AND role = 'user' ORDER BY id DESC LIMIT 80").all(threadId) as TurnRow[];
-  const match = rows.map(mapTurn).find((turn) => (turn.text === target || askText(turn) === target) && turn.intent !== "followup");
-  if (match && match.intent !== "followup") return match;
-  return rows.map(mapTurn).filter(isRememberable).find((turn) =>
-    turn.intent !== "followup" && turn.intent !== "recall" && (turn.outcome === "answered" || turn.outcome === null),
-  ) ?? latest;
+  const subjects = rows.map(mapTurn).filter(isThreadSubject);
+  if (!target || target === latest.text) return subjects[0] ?? latest;
+  const match = subjects.find((turn) => turn.text === target || askText(turn) === target);
+  return match ?? subjects[0] ?? latest;
+}
+
+/** Newest user question that can be a conversation root (answered or not), excluding follow-ups and memory asks. */
+export function lastThreadSubject(db: DatabaseSync, threadId: string): ListedTurn | null {
+  const rows = db.prepare("SELECT * FROM turns WHERE thread_id = ? AND role = 'user' ORDER BY id DESC LIMIT 40").all(threadId) as TurnRow[];
+  return rows.map(mapTurn).find(isThreadSubject) ?? null;
+}
+
+function isThreadSubject(turn: ListedTurn): boolean {
+  if (turn.role !== "user") return false;
+  if (turn.intent === "recall" || turn.intent === "chat" || turn.intent === "meta" || turn.intent === "followup") return false;
+  if (turn.outcome === "recall" || turn.outcome === "chat") return false;
+  return !isMemoryQuestion(turn.text);
 }
 
 export type ThreadBeat = { role: "user" | "assistant"; text: string };

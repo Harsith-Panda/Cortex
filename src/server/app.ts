@@ -25,6 +25,8 @@ const chatBody = z.object({
   message: z.string().trim().min(1).max(4_000),
   threadId: z.string().trim().min(1).max(80).optional(),
   timeZone: z.string().trim().min(1).max(80).optional(),
+  /** Edit: rewind the thread from this user turn, drop later memory, then answer the new message. */
+  replaceTurnId: z.number().int().positive().optional(),
 });
 
 export async function createApp(env: Env, client: ClientMode, ctx?: AppContext): Promise<Express> {
@@ -81,6 +83,7 @@ export async function createApp(env: Env, client: ClientMode, ctx?: AppContext):
       message: parsed.data.message,
       threadId: parsed.data.threadId ?? DEMO_THREAD,
       timeZone,
+      replaceTurnId: parsed.data.replaceTurnId,
     };
     try {
       for await (const event of ctx.handle(input)) {

@@ -9,6 +9,7 @@ import {
   type ListedTurn,
   type ThreadBeat,
 } from "../ledger/list";
+import { TOPIC_PROBE } from "../router/followup";
 import { persistTurn } from "./persist";
 import { emptyWorkLog } from "./research";
 import type { TurnDeps, TurnInput } from "./turn";
@@ -41,7 +42,7 @@ export async function* clarifyAnswer(
       resolved: root,
     });
     yield { event: "work_log", ...log, memory, elapsedMs: Math.max(0, deps.clock.now().getTime() - started) };
-    yield { event: "done", text, shape: "plain", checkedAt: deps.clock.now().toISOString() };
+    yield { event: "done", text, shape: "plain", checkedAt: deps.clock.now().toISOString(), userTurnId: memory.userTurnId, assistantTurnId: memory.assistantTurnId };
     return;
   }
 
@@ -67,6 +68,28 @@ export async function* clarifyAnswer(
     }];
 
   yield { event: "status", text: "Continuing the conversation" };
+  // Topic probes must name the root subject in code — the model otherwise invents a meta answer about "years".
+  if (TOPIC_PROBE.test(input.message)) {
+    const lead = `We were talking about “${root}”.`;
+    const bite = stripMeta(reply?.text ?? "").split(/(?<=[.!?])\s+/)[0] ?? "";
+    const body = [
+      bite && bite.length > 20 ? `${lead} ${bite}` : lead,
+      `Continuing from “${root}” (${stamp(new Date(anchor.utcTs), anchor.timeZone || input.timeZone)}).`,
+      `As of ${stamp(now, input.timeZone)}.`,
+    ].filter(Boolean).join("\n\n");
+    yield { event: "token", text: body };
+    if (sources.some((source) => source.url)) yield { event: "sources", sources: sources.filter((source) => source.url) };
+    const memory = persistTurn(input, deps, "followup", input.message.trim(), body, [], now, {
+      outcome: "answered",
+      topicText: root,
+      resolved: root,
+      coreText: lead,
+    });
+    log.elapsedMs = Math.max(0, deps.clock.now().getTime() - started);
+    yield { event: "work_log", ...log, memory };
+    yield { event: "done", text: body, shape: "plain", checkedAt: deps.clock.now().toISOString(), userTurnId: memory.userTurnId, assistantTurnId: memory.assistantTurnId };
+    return;
+  }
   const written = await writeAnswer({
     question: input.message.trim(),
     userMessage: input.message.trim(),
@@ -105,7 +128,7 @@ export async function* clarifyAnswer(
   });
   log.elapsedMs = Math.max(0, deps.clock.now().getTime() - started);
   yield { event: "work_log", ...log, memory };
-  yield { event: "done", text: body, shape: "plain", checkedAt: deps.clock.now().toISOString() };
+  yield { event: "done", text: body, shape: "plain", checkedAt: deps.clock.now().toISOString(), userTurnId: memory.userTurnId, assistantTurnId: memory.assistantTurnId };
 }
 
 /** Later clarify replies in this flow, so "about which topic?" still sees the year mention and the root. */

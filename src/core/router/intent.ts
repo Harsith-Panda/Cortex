@@ -36,7 +36,7 @@ const MATH = /^\s*\d+\s*[+\-*/]\s*\d+\s*$/;
  * small talk, or a continuation is a web question. The router model is not asked, because
  * a model guess here once sent "CM of Tamil Nadu" to memory.
  */
-export function heuristicIntent(text: string, datePhrases: string[] = []): RoutedIntent {
+export function heuristicIntent(text: string, datePhrases: string[] = [], recentContext = ""): RoutedIntent {
   const trimmed = text.trim();
   if (META.test(trimmed)) return { intent: "meta", confidence: 0.95, queries: [] };
   const memory = memoryAsk(trimmed, datePhrases);
@@ -48,8 +48,8 @@ export function heuristicIntent(text: string, datePhrases: string[] = []): Route
     return { intent: "chat", confidence: 0.9, queries: [] };
   }
   if (asksRecheck(trimmed) || /\bshortlisted\b/i.test(trimmed)) return { intent: "recheck", confidence: 0.9, queries: [] };
-  // Continuations before "fresh": "of what?", "which year were you speaking about?", "and in Mumbai?".
-  if (isFollowup(trimmed)) return { intent: "followup", confidence: 0.9, queries: [] };
+  // Continuations before "fresh", including questions that reuse a year/name from this chat.
+  if (isFollowup(trimmed, recentContext)) return { intent: "followup", confidence: 0.9, queries: [] };
   return { intent: "fresh", confidence: 0.9, queries: [] };
 }
 

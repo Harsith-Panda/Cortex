@@ -20,6 +20,8 @@ export type Reply = {
   done: boolean;
   error: string | null;
   noRecord: { for: string; looked: string; nearest: string; search?: string } | null;
+  userTurnId?: number;
+  assistantTurnId?: number;
 };
 
 export const emptyReply = (): Reply => ({
@@ -95,7 +97,11 @@ export function applyEvent(reply: Reply, event: CortexEvent): Reply {
         done: true,
         shape: event.shape ?? reply.shape,
         checkedAt: event.checkedAt ?? reply.checkedAt,
+        userTurnId: event.userTurnId,
+        assistantTurnId: event.assistantTurnId,
       };
+    case "truncated":
+      return reply;
     case "error":
       return { ...reply, error: event.message, done: true };
     default:
@@ -104,7 +110,7 @@ export function applyEvent(reply: Reply, event: CortexEvent): Reply {
 }
 
 export async function streamTurn(
-  body: { message: string; threadId: string; timeZone: string },
+  body: { message: string; threadId: string; timeZone: string; replaceTurnId?: number },
   onEvent: (event: CortexEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {

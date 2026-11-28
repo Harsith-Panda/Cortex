@@ -41,7 +41,7 @@ export function answerMessages(args: {
           ? "You are Cortex. The user is continuing this chat. Answer using the conversation so far and the numbered passages. The root topic stays in play across follow-ups."
           : "You are Cortex, a chat assistant that answers from web search results.",
         continuing
-          ? "Lead with the direct answer. When they ask which topic, which year, or 'of what', use the whole conversation (not only the last line). Keep the original subject."
+          ? "Lead with the direct answer. If they ask which topic or subject, name the root question's subject first (e.g. the education system), never invent a new theme from year numbers alone. When they ask which year or 'of what', use the whole conversation."
           : "Answer the user's question using ONLY the numbered passages. Lead with the direct answer in a natural, conversational tone.",
         "Use a short bullet list only when the answer is naturally a list.",
         "After each statement taken from a passage, add its number in square brackets, like [2]. Cite only listed numbers.",

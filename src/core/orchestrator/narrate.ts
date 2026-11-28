@@ -139,8 +139,8 @@ export async function* chatTurn(
   const text = spoken.degraded ? fallback : spoken.text;
   if (spoken.degraded) yield { event: "degraded", reason: BUSY };
   yield { event: "token", text };
-  persistTurn(input, deps, intent, input.message, text, [], now, { outcome: "chat" });
-  yield { event: "done", text, shape: "plain", checkedAt: now.toISOString() };
+  const memory = persistTurn(input, deps, intent, input.message, text, [], now, { outcome: "chat" });
+  yield { event: "done", text, shape: "plain", checkedAt: now.toISOString(), userTurnId: memory.userTurnId, assistantTurnId: memory.assistantTurnId };
 }
 
 function hostOf(url: string): string {

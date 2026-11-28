@@ -39,7 +39,7 @@ const RECALL_WORDS = new Set([
   "ask", "asked", "asking", "said", "say", "told", "tell", "mention", "mentioned", "search", "searched",
   "discuss", "discussed", "talk", "talked", "spoke", "question", "questions", "query", "queries", "prompt",
   "prompts", "message", "messages", "remember", "remind", "recap", "summarize", "summarise", "answer",
-  "answered", "replied", "gave", "give", "show", "list", "see", "know", "earlier", "previously", "previous",
+  "answered", "replied", "gave", "give", "show", "list", "see", "know", "whom", "earlier", "previously", "previous",
   "before", "ago", "last", "past", "recent", "recently", "first", "latest", "time", "times", "chat", "chats",
   "conversation", "history", "yesterday", "today", "tonight", "week", "month", "year", "morning", "evening",
   "night", "all", "else", "much", "many", "far", "everything", "anything", "something", "thing", "things",

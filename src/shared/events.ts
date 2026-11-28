@@ -121,6 +121,15 @@ export const cortexEventSchema = z.discriminatedUnion("event", [
     shape: z.enum(["plain", "ledger", "recall"]).optional(),
     /** ISO time the turn finished checking. The ledger footer prints this. */
     checkedAt: z.string().optional(),
+    /** Database ids so the client can edit this prompt and truncate memory from here. */
+    userTurnId: z.number().optional(),
+    assistantTurnId: z.number().optional(),
+  }),
+  z.object({
+    event: z.literal("truncated"),
+    turns: z.number(),
+    claims: z.number(),
+    restored: z.number(),
   }),
   z.object({ event: z.literal("error"), message: z.string() }),
 ]);

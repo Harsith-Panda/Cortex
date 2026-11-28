@@ -7,7 +7,8 @@ import { memoryStats } from "../src/core/ledger/list";
 import { looksUnanswered, onTopic } from "../src/core/answer/quality";
 import { handleTurn } from "../src/core/orchestrator/turn";
 import { heuristicIntent } from "../src/core/router/intent";
-import { followupQuery, planFollowup } from "../src/core/router/followup";
+import { fold, termIn } from "../src/core/ledger/match";
+import { followupQuery, planFollowup, refersToPriorFact, isFollowup, TOPIC_PROBE } from "../src/core/router/followup";
 import { memoryAsk, statedFact, subjectText } from "../src/core/router/memory";
 import type { Clock } from "../src/core/time/clock";
 import type { FetchDeps } from "../src/search/fetch";
@@ -67,6 +68,9 @@ describe("intent: search by default, memory only on a memory cue", () => {
     ["what do you mean?", "followup"],
     ["why?", "followup"],
     ["how so?", "followup"],
+    ["Which start at 1962?", "fresh"], // without thread context — standalone
+    ["What did I ask about in Marvel", "recall"],
+    ["whom did I ask from Marvel", "recall"],
     // small talk and the agent
     ["hello", "chat"],
     ["thanks!", "chat"],
@@ -123,6 +127,9 @@ describe("what memory keeps", () => {
     expect(looksUnanswered("No, Messi did not win. Argentina lost 2-1 [1].")).toBe(false);
     const passages = [{ text: "Delhi AQI is 312, Very Poor." }, { text: "Apply now for open jobs at any time." }];
     expect(onTopic("AQI of Delhi", passages)).toEqual([passages[0]]);
+    // Year-compare: subject words like "difference/education/system" may be missing; both years still mark on-topic.
+    const years = [{ text: "In 2026 classrooms use AI tools that did not exist in 2000." }];
+    expect(onTopic("what is the difference between the education system of 2000 and 2026", years)).toEqual(years);
   });
 
   it("saves facts, supersedes them when the subject is asked again, and shows what changed", async () => {
@@ -191,6 +198,138 @@ describe("old rows", () => {
     expect(backfillMemory(db)).toEqual({ retagged: 1, discarded: 1 });
     expect(memoryStats(db)).toMatchObject({ questions: 1, unanswered: 1, facts: 0 });
     expect(backfillMemory(db)).toEqual({ retagged: 0, discarded: 0 });
+  });
+});
+
+
+describe("topic probes and fuzzy recall", () => {
+  it("detects topic probes even when years are attached", () => {
+    const q = "about which topic the year 2000 and 2026 is mentioned about ?";
+    expect(TOPIC_PROBE.test(q)).toBe(true);
+    expect(isFollowup(q, "education system 2000 2026")).toBe(true);
+    expect(planFollowup("what is the difference between education 2000 and 2026", q, "education 2000 2026")).toEqual({ kind: "clarify" });
+  });
+
+  it("folds Spider-Man / spiderman for matching", () => {
+    expect(fold("Spider-Man")).toBe("spiderman");
+    expect(fold("spider man")).toBe("spiderman");
+    expect(termIn("Peter Parker is Spider-Man in Marvel comics", "spiderman")).toBe(true);
+    expect(termIn("Peter Parker is Spider-Man in Marvel comics", "marvel")).toBe(true);
+  });
+
+  it("answers a topic probe with the root subject, without searching", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    await run(
+      db,
+      clock,
+      "what is the difference between the education system of 2000 and 2026",
+      search("In 2026 classrooms use AI tools that did not exist in 2000."),
+      speaker(),
+      "edu",
+    );
+    clock.advance(60_000);
+    const probe = search("The 26-year time gap between 2000 and 2026 is exact.");
+    const events = await run(
+      db,
+      clock,
+      "about which topic the year 2000 and 2026 is mentioned about ?",
+      probe,
+      speaker(),
+      "edu",
+    );
+    expect(probe.calls).toBe(0);
+    expect(intentOf(events)).toBe("followup");
+    expect(doneText(events).toLowerCase()).toContain("education");
+    expect(doneText(events).toLowerCase()).not.toContain("26-year");
+    expect(doneText(events)).toContain("Continuing from");
+  });
+
+  it("finds Peter Parker when asked about spiderman without a hyphen", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    await run(
+      db,
+      clock,
+      "Who is Peter Parker?",
+      search("Peter Parker is the fictional alter-ego of Spider-Man, introduced in Marvel comics in 1962."),
+      speaker(),
+      "sp",
+    );
+    clock.advance(60_000);
+    const probe = search("unused");
+    const events = await run(db, clock, "What did I ask about spiderman?", probe, speaker(), "sp");
+    expect(probe.calls).toBe(0);
+    expect(intentOf(events)).toBe("recall");
+    expect(doneText(events)).toContain("Who is Peter Parker?");
+    expect(doneText(events).toLowerCase()).not.toContain("nothing recorded");
+  });
+});
+
+describe("context-aware follow-ups and answer-side recall", () => {
+  it("treats a year from the recent thread as a follow-up, not a fresh search", () => {
+    const ctx = "Who is Doctor Doom?\nIt first appeared in 1962.";
+    expect(refersToPriorFact("Which start at 1962?", ctx)).toBe(true);
+    expect(refersToPriorFact("What first appeared at 1962?", ctx)).toBe(true);
+    expect(isFollowup("Which start at 1962?", ctx)).toBe(true);
+    expect(isFollowup("Which start at 1962?")).toBe(false);
+    expect(planFollowup("Who is Doctor Doom", "Which start at 1962?", ctx)).toEqual({ kind: "clarify" });
+    // Unrelated new topic stays fresh even if the chat has history.
+    expect(refersToPriorFact("AQI of Delhi", ctx)).toBe(false);
+    expect(isFollowup("AQI of Delhi", ctx)).toBe(false);
+  });
+
+  it("stays on Doctor Doom when asking which thing started in 1962", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    const smart = async (role: "router" | "reader" | "speaker", messages: Array<{ content: string }> = []) => {
+      if (role !== "speaker") return { ok: false as const };
+      const blob = messages.map((message) => message.content).join("\n");
+      if (/1962|year|start|appear/i.test(blob) && /doom/i.test(blob)) {
+        return { ok: true as const, text: "Doctor Doom first appeared in 1962 [1]" };
+      }
+      if (/doctor doom|victor/i.test(blob)) {
+        return { ok: true as const, text: "Doctor Doom is a Marvel Comics supervillain who first appeared in 1962 [1]" };
+      }
+      const line = messages.at(-1)?.content.match(/\[1\] ([^\n]+)/)?.[1];
+      return line ? { ok: true as const, text: `${line} [1]` } : { ok: false as const };
+    };
+    await run(
+      db, clock, "Who is Doctor Doom",
+      search("Doctor Doom is a Marvel Comics supervillain who first appeared in Fantastic Four in 1962."),
+      smart, "doom",
+    );
+    clock.advance(60_000);
+    await run(db, clock, "What year it started first?", search("unused"), smart, "doom");
+    clock.advance(60_000);
+    const sealProbe = search("The Navy SEALs were founded on January 1, 1962.");
+    const again = await run(db, clock, "Which start at 1962?", sealProbe, smart, "doom");
+    expect(sealProbe.calls).toBe(0);
+    expect(intentOf(again)).toBe("followup");
+    expect(doneText(again).toLowerCase()).toContain("doom");
+    expect(doneText(again).toLowerCase()).not.toContain("navy");
+    expect(doneText(again)).toContain("Continuing from “Who is Doctor Doom”");
+  });
+
+  it("recalls a question when the topic word appeared only in the answer", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    await run(
+      db, clock, "Who is Doom",
+      search("Doctor Doom is a Marvel Comics supervillain and ruler of Latveria."),
+      speaker(), "marvel-mem",
+    );
+    clock.advance(60_000);
+    const probe = search("unused");
+    const events = await run(db, clock, "What did I ask about in Marvel", probe, speaker(), "marvel-mem");
+    expect(probe.calls).toBe(0);
+    expect(intentOf(events)).toBe("recall");
+    expect(doneText(events)).toContain("Who is Doom");
+    expect(doneText(events).toLowerCase()).toMatch(/marvel/);
   });
 });
 

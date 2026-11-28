@@ -20,8 +20,8 @@ const LINES = [
 ];
 
 type Turn =
-  | { kind: "user"; id: string; text: string; at: string }
-  | { kind: "agent"; id: string; at: string; reply: Reply };
+  | { kind: "user"; id: string; text: string; at: string; dbId?: number }
+  | { kind: "agent"; id: string; at: string; reply: Reply; dbId?: number };
 
 const PARAMS = new URLSearchParams(window.location.search);
 const FIXTURE = fixtureKind();
@@ -80,10 +80,11 @@ export function LedgerShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  async function ask(text: string) {
+  async function ask(text: string, options: { replaceTurnId?: number; keepThroughIndex?: number } = {}) {
     const message = text.trim();
     if (!message || busy) return;
     const at = new Date().toISOString();
+    const userId = crypto.randomUUID();
     const agentId = crypto.randomUUID();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) setDraft("");
@@ -99,13 +100,25 @@ export function LedgerShell() {
       { threadId: threadId.current, title: threadTitle(message), updated: at, seeded: false },
       ...current,
     ]);
-    setTurns((current) => [
-      ...current,
-      { kind: "user", id: crypto.randomUUID(), text: message, at },
-      { kind: "agent", id: agentId, at, reply: emptyReply() },
-    ]);
+    // Edit: drop the edited prompt and everything below it before the new answer streams in.
+    setTurns((current) => {
+      const kept = options.keepThroughIndex == null ? current : current.slice(0, options.keepThroughIndex);
+      return [
+        ...kept,
+        { kind: "user", id: userId, text: message, at },
+        { kind: "agent", id: agentId, at, reply: emptyReply() },
+      ];
+    });
     const write = (reply: Reply) => {
-      setTurns((current) => current.map((turn) => turn.kind === "agent" && turn.id === agentId ? { ...turn, reply } : turn));
+      setTurns((current) => current.map((turn) => {
+        if (turn.kind === "agent" && turn.id === agentId) {
+          return { ...turn, reply, dbId: reply.assistantTurnId ?? turn.dbId };
+        }
+        if (turn.kind === "user" && turn.id === userId && reply.userTurnId) {
+          return { ...turn, dbId: reply.userTurnId };
+        }
+        return turn;
+      }));
     };
     if (FIXTURE) {
       write(fixtureReply(FIXTURE));
@@ -117,7 +130,7 @@ export function LedgerShell() {
     let reply = emptyReply();
     try {
       await streamTurn(
-        { message, threadId: threadId.current, timeZone: timeZone() },
+        { message, threadId: threadId.current, timeZone: timeZone(), replaceTurnId: options.replaceTurnId },
         (event) => {
           reply = applyEvent(reply, event);
           write(reply);
@@ -132,6 +145,23 @@ export function LedgerShell() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function editPrompt(userIndex: number, nextText: string) {
+    const message = nextText.trim();
+    if (!message || busy) return;
+    const turn = turns[userIndex];
+    if (!turn || turn.kind !== "user") return;
+    let replaceTurnId = turn.dbId ?? numericId(turn.id);
+    if (replaceTurnId == null) {
+      replaceTurnId = await resolveUserTurnId(threadId.current, turns, userIndex);
+    }
+    if (replaceTurnId == null) {
+      // No server id yet (fixture / failed persist): still rewind the UI and send a fresh ask.
+      await ask(message, { keepThroughIndex: userIndex });
+      return;
+    }
+    await ask(message, { replaceTurnId, keepThroughIndex: userIndex });
   }
 
   function newChat() {
@@ -152,9 +182,11 @@ export function LedgerShell() {
         turns?: Array<{ id: number; role: string; text: string; utcTs: string }>;
       };
       setTurns((body.turns ?? []).map((turn) => {
-        if (turn.role === "user") return { kind: "user" as const, id: String(turn.id), text: turn.text, at: turn.utcTs };
+        if (turn.role === "user") {
+          return { kind: "user" as const, id: String(turn.id), text: turn.text, at: turn.utcTs, dbId: turn.id };
+        }
         const reply = applyEvent(applyEvent(emptyReply(), { event: "token", text: turn.text }), { event: "done", text: turn.text, shape: "plain" });
-        return { kind: "agent" as const, id: String(turn.id), at: turn.utcTs, reply };
+        return { kind: "agent" as const, id: String(turn.id), at: turn.utcTs, reply, dbId: turn.id };
       }));
     } catch {
       setTurns([]);
@@ -228,7 +260,14 @@ export function LedgerShell() {
             </main>
           ) : (
             <div className="thread">
-              {turns.map((turn, index) => turn.kind === "user" ? <UserLine key={turn.id} turn={turn} /> : (
+              {turns.map((turn, index) => turn.kind === "user" ? (
+                <UserLine
+                  key={turn.id}
+                  turn={turn}
+                  disabled={busy}
+                  onEdit={(text) => void editPrompt(index, text)}
+                />
+              ) : (
                 <Entry
                   key={turn.id}
                   view={presentReply(turn.reply, turn.at, timeZone())}
@@ -292,8 +331,18 @@ function ToolButton({ label, icon, onClick, pressed }: { label: string; icon: Re
   );
 }
 
-function UserLine({ turn }: { turn: { text: string; at: string } }) {
+function UserLine({
+  turn,
+  disabled,
+  onEdit,
+}: {
+  turn: { text: string; at: string };
+  disabled?: boolean;
+  onEdit: (text: string) => void;
+}) {
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(turn.text);
   const clock = gutterClock(turn.at, timeZone());
 
   function onCopy() {
@@ -301,6 +350,52 @@ function UserLine({ turn }: { turn: { text: string; at: string } }) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     }).catch(() => undefined);
+  }
+
+  function save() {
+    const next = draft.trim();
+    if (!next || next === turn.text) {
+      setEditing(false);
+      setDraft(turn.text);
+      return;
+    }
+    setEditing(false);
+    onEdit(next);
+  }
+
+  if (editing) {
+    return (
+      <article className="entry user-entry editing">
+        <div className="entry-gutter">
+          <p className="entry-time">{clock.time}</p>
+          <p className="entry-zone">{clock.zone}</p>
+        </div>
+        <div className="user-edit">
+          <textarea
+            value={draft}
+            rows={Math.min(8, Math.max(2, draft.split("\n").length))}
+            aria-label="Edit prompt"
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                save();
+              }
+              if (event.key === "Escape") {
+                setEditing(false);
+                setDraft(turn.text);
+              }
+            }}
+          />
+          <p className="user-edit-note">Saving replaces this prompt and clears everything below it, including saved facts from those turns.</p>
+          <div className="user-edit-actions">
+            <button type="button" className="user-edit-save" onClick={save} disabled={disabled || !draft.trim()}>Save & rerun</button>
+            <button type="button" className="user-edit-cancel" onClick={() => { setEditing(false); setDraft(turn.text); }} disabled={disabled}>Cancel</button>
+          </div>
+        </div>
+      </article>
+    );
   }
 
   return (
@@ -312,7 +407,14 @@ function UserLine({ turn }: { turn: { text: string; at: string } }) {
       <div className="user-row">
         <p className="user-line">{turn.text}</p>
         <div className="user-actions">
-          <button type="button" className="user-action" aria-label="Edit prompt" title="Edit prompt">
+          <button
+            type="button"
+            className="user-action"
+            aria-label="Edit prompt"
+            title="Edit prompt"
+            disabled={disabled}
+            onClick={() => { setDraft(turn.text); setEditing(true); }}
+          >
             <Pencil />
           </button>
           <button
@@ -352,6 +454,25 @@ function latestLog(turns: Turn[]) {
     if (turn?.kind === "agent" && turn.reply.log) return turn.reply.log;
   }
   return null;
+}
+
+function numericId(id: string): number | undefined {
+  const value = Number(id);
+  return Number.isInteger(value) && value > 0 && String(value) === id ? value : undefined;
+}
+
+/** When the client only has a local UUID, look up the matching user turn id from the server. */
+async function resolveUserTurnId(thread: string, turns: Turn[], userIndex: number): Promise<number | undefined> {
+  try {
+    const body = await fetch(`/api/threads/${thread}`).then((response) => response.json()) as {
+      turns?: Array<{ id: number; role: string; text: string }>;
+    };
+    const users = (body.turns ?? []).filter((turn) => turn.role === "user");
+    const before = turns.slice(0, userIndex + 1).filter((turn) => turn.kind === "user").length - 1;
+    return users[before]?.id;
+  } catch {
+    return undefined;
+  }
 }
 
 function timeZone(): string {

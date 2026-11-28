@@ -3,7 +3,8 @@ import type { ChatMessage } from "../../llm/types";
 import type { FetchDeps } from "../../search/fetch";
 import type { SearchClient } from "../../search/tavily";
 import type { CortexEvent } from "../../shared/events";
-import { askText, claimsMatching, conversationAnchor, lastAnsweredTurn, latestUserStatement, userTurnBefore } from "../ledger/list";
+import { askText, claimsMatching, conversationAnchor, lastAnsweredTurn, latestUserStatement, threadBeats, userTurnBefore } from "../ledger/list";
+import { truncateFromTurn } from "../ledger/truncate";
 import { insertTurn, topicTerms, topicOverlap } from "../ledger/recall";
 import { isLiveQuestion } from "../freshness/volatility";
 import { heuristicIntent } from "../router/intent";
@@ -24,6 +25,11 @@ export type TurnInput = {
   message: string;
   threadId: string;
   timeZone: string;
+  /**
+   * Edit: delete this user turn and every later turn (and their facts), then answer `message` as new.
+   * The conversation below the edit disappears; memory is rewound to match.
+   */
+  replaceTurnId?: number;
 };
 
 export type TurnDeps = {
@@ -44,6 +50,11 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
     return;
   }
   const now = deps.clock.now();
+  if (input.replaceTurnId != null) {
+    const truncated = truncateFromTurn(deps.db, input.threadId, input.replaceTurnId);
+    yield { event: "status", text: "Rewound the chat from the edit" };
+    yield { event: "truncated", ...truncated };
+  }
   const freshQuestion = forcedFresh(message);
   if (freshQuestion) {
     yield* webAnswer({ ...input, message: freshQuestion }, deps, now, {
@@ -58,7 +69,8 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
     yield { event: "time_reading", phrase: window.phrase, reading: window.reading };
   }
 
-  const routed = heuristicIntent(message, windows.map((window) => window.phrase));
+  const recentContext = threadBeats(deps.db, input.threadId, 10).map((beat) => beat.text).join("\n");
+  const routed = heuristicIntent(message, windows.map((window) => window.phrase), recentContext);
   yield { event: "intent", intent: routed.intent, confidence: routed.confidence };
 
   if (routed.intent === "chat" || routed.intent === "meta") {
@@ -97,7 +109,7 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
     if (routed.intent === "followup") {
       const anchor = conversationAnchor(deps.db, input.threadId);
       const root = anchor ? askText(anchor) : null;
-      const plan = planFollowup(root, message);
+      const plan = planFollowup(root, message, recentContext);
       if (anchor && plan?.kind === "clarify") {
         yield* clarifyAnswer(input, deps, now, anchor);
         return;
@@ -197,8 +209,15 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
   research.log.probes = probed.map((row) => ({ entity: row.entity, verdict: row.verdict ?? "unverifiable" }));
   yield { event: "work_log", ...research.log };
 
-  persistTurn(input, deps, routed.intent, message, text, rows, now, { topicText: subjectText(message) || message });
-  yield { event: "done", text, shape: entryShape(routed.intent, rows), checkedAt: deps.clock.now().toISOString() };
+  const memory = persistTurn(input, deps, routed.intent, message, text, rows, now, { topicText: subjectText(message) || message });
+  yield {
+    event: "done",
+    text,
+    shape: entryShape(routed.intent, rows),
+    checkedAt: deps.clock.now().toISOString(),
+    userTurnId: memory.userTurnId,
+    assistantTurnId: memory.assistantTurnId,
+  };
 }
 
 function repeatLine(message: string, priors: import("../ledger/list").ListedClaim[], rows: WorkingRow[], timeZone: string): string {

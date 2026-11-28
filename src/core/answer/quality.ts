@@ -15,5 +15,10 @@ export function looksUnanswered(text: string): boolean {
 
 /** Passages that are about the question. Only these may become stored facts. */
 export function onTopic<T extends { text: string }>(question: string, passages: T[]): T[] {
-  return passages.filter((passage) => coverage(question, passage.text) >= MIN_COVERAGE);
+  const years = question.match(/\b(?:1[6-9]\d{2}|20\d{2})\b/g) ?? [];
+  return passages.filter((passage) => {
+    if (coverage(question, passage.text) >= MIN_COVERAGE) return true;
+    // Compare-across-years questions often share only the years with a passage; still on topic.
+    return years.length >= 2 && years.filter((year) => passage.text.includes(year)).length >= 2;
+  });
 }

@@ -172,7 +172,14 @@ async function* finish(
   log.elapsedMs = Math.max(0, deps.clock.now().getTime() - started);
   const memory = persistTurn(input, deps, "fresh", input.message.trim(), text, rows, now, persist);
   yield { event: "work_log", ...log, memory };
-  yield { event: "done", text, shape: "plain", checkedAt: deps.clock.now().toISOString() };
+  yield {
+    event: "done",
+    text,
+    shape: "plain",
+    checkedAt: deps.clock.now().toISOString(),
+    userTurnId: memory.userTurnId,
+    assistantTurnId: memory.assistantTurnId,
+  };
 }
 
 async function gather(hits: SearchHit[], deps: TurnDeps, log: WorkLog): Promise<Evidence[]> {

@@ -198,7 +198,7 @@ const TOPIC_SKIP = new Set([
   "about", "also", "and", "any", "are", "ask", "asked", "been", "before", "can", "correct", "did", "does",
   "earlier", "for", "from", "has", "have", "her", "him", "his", "how", "into", "its", "me", "my", "not", "our",
   "please", "previously", "since", "still", "tell", "that", "the", "their", "them", "then", "there", "they",
-  "this", "today", "was", "we", "were", "what", "when", "where", "which", "who", "why", "will", "with",
+  "this", "today", "was", "we", "were", "what", "when", "where", "which", "who", "whom", "why", "will", "with",
   "would", "you", "your", "could", "should", "is", "it", "of", "on", "or", "to", "in", "at", "an", "be", "do",
   "if", "so", "as", "by", "up", "no", "am", "us", "he", "she", "i", "a",
 ]);
