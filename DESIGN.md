@@ -12,7 +12,7 @@ Ablation (`evals/results/ablation.json`, synthetic): naive/naive-big → **4** f
 
 ## How it works
 1. **Time in code** — “Last Tuesday” → candidate dates; the answer states the reading.
-2. **Ledger** — SQLite + FTS; no recall tool.
+2. **Ledger** — SQLite + FTS; no recall tool. Soft size cap (`DB_MAX_BYTES`, default ~350 MB live pages) drops oldest non-seeded turns so a ~0.5 GB volume stays clear; seeded demo is kept.
 3. **Shelf life** — live / price / release / policy / stable. Green serve · amber serve+probe · red re-research. “Changed?” always probes.
 4. **Free probes** — conditional GET + evidence hash. “Unchanged” needs live proof this turn.
 5. **Two beats** — deterministic card first, then narrative (card still works if models are down).
@@ -40,7 +40,7 @@ Replay/synthetic on darwin/arm64, Node v22.20.0 — not live Groq/Tavily latency
 Blind live eval (`npm run eval:live -- --yes`), live latency (`npm run measure:live -- --yes`) and the zero-model demo (`npm run demo:nollm`) are opt-in. No live numbers are claimed here until a real run writes `evals/results/live-blind.json` / `latency-live.json`.
 
 ## Known limits
-JS-rendered / geo-priced pages; heuristic first-party + English-centric airlock (can’t scrub the current message); seeded demo is labelled.
+JS-rendered / geo-priced pages; heuristic first-party + English-centric airlock (can’t scrub the current message); seeded demo is labelled; ledger prune frees *pages* for reuse (file size may not shrink without a manual `VACUUM` on a larger disk).
 
 ## With another week
 Minimi MCP as claim source · background watcher · headless JS pages · second search provider · cross-family judge · evals from real chats.

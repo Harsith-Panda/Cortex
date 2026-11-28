@@ -59,7 +59,7 @@ flowchart TB
 |---|---|
 | Time resolver | Phrases → candidate local dates; never LLM arithmetic |
 | Intent heuristics | `chat` / `meta` / `recall` / `fresh` / `followup` / `recheck` — no router model |
-| Ledger | Turns + claims + FTS; seeded demo labelled |
+| Ledger | Turns + claims + FTS; seeded demo labelled; soft prune under `DB_MAX_BYTES` |
 | Zones + probe | Shelf life; free re-check via hash / conditional GET |
 | Airlock | Strip terms that exist only in private memory |
 | SSRF guard | Public hosts, redirect revalidation, size/time caps |
@@ -172,13 +172,32 @@ sequenceDiagram
 
 ---
 
+## Ledger size (prune)
+
+SQLite lives at `DB_PATH` (default `./data/cortex.db`; on Railway typically a volume mount such as `/data/cortex.db`).
+
+| Knob | Default | Meaning |
+|---|---|---|
+| `DB_MAX_BYTES` | `350000000` (~350 MB) | Soft cap on **live** bytes: `(page_count − freelist_count) × page_size` |
+| Trigger | over the cap | After boot and after each `/api/chat` |
+| Action | delete oldest `seeded = 0` turns (+ claims/probes) | Batches of 8, until live size ≤ **75%** of the cap (~260 MB) |
+| Protected | `seeded = 1` demo turns | Never pruned |
+
+**Why live bytes, not `stat` file size?** `DELETE` returns pages to SQLite’s freelist for reuse; the file often stays large. `VACUUM` would need a second full copy of the DB and can fail on a tight volume, so the cap is enforced on pages still in use. New writes reuse free pages. `DB_MAX_BYTES=0` disables pruning.
+
+**Hosting note:** a **0.5 GB** volume → prune at **~350 MB** leaves headroom under ~0.4–0.5 GB. Set `HOST=0.0.0.0` on Railway/Fly/Render. Browser `localStorage` sessions are separate from this ledger.
+
+Implementation: `src/core/ledger/prune.ts` (`pruneLedgerIfNeeded`), called from `src/server/index.ts` (boot) and `src/server/app.ts` (after each chat).
+
+---
+
 ## Layout (code)
 
 | Area | Responsibility |
 |---|---|
 | `src/core/time` | Clock, zones, phrase → windows |
 | `src/core/router` | Intent, memory cues, follow-ups, chat replies |
-| `src/core/ledger` | SQLite, FTS, truncate, recall |
+| `src/core/ledger` | SQLite, FTS, truncate, recall, **prune** |
 | `src/core/freshness` | Volatility, zones, probe, verdicts |
 | `src/core/airlock` | Query scrubbing |
 | `src/core/answer` | Passages, guard, writer |

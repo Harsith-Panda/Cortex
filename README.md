@@ -25,6 +25,20 @@ Needs **Node 22+**. First boot with `CORTEX_SEED=1` (default) writes clearly lab
 
 Offline / no keys: set `CORTEX_MODE=replay` in `.env` and use recorded fixtures (`npm test`, `npm run eval`).
 
+### Deploy notes (e.g. Railway)
+
+| Variable | Suggested |
+|---|---|
+| `HOST` | `0.0.0.0` |
+| `PORT` | leave to the platform (app reads `PORT`) |
+| `DB_PATH` | volume path, e.g. `/data/cortex.db` |
+| `DB_MAX_BYTES` | `350000000` (~350 MB live pages; prunes oldest non-seeded chats down to ~75% of the cap; seeded demo kept). Fits under a **0.5 GB** volume. `0` = off. |
+| Keys | `GROQ_API_KEY`, `TAVILY_API_KEY`, `CORTEX_SEED=1` |
+
+Prune measures **pages in use**, not file size (deleted pages stay on the freelist for reuse). Details: [ARCHITECTURE.md](./ARCHITECTURE.md#ledger-size-prune). To wipe cloud memory: delete the volume file / remount empty volume and redeploy so seed runs again. Browser chat lists are `localStorage` — clear separately if needed.
+
+To reduce idle sleep on free tiers, ping `/api/health` every few minutes or use a plan that stays always-on.
+
 ## What to ask first
 
 The empty screen lists three starter prompts. Try them in order:

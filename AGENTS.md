@@ -11,7 +11,7 @@ Cortex is a chat agent with exactly one tool: web search. Answers are stored as 
 - Lead with the answer. State date readings in code's words. Say what was not verified.
 - Time, zones, verdicts, airlock and SSRF are code — never the model. Confirmed/unchanged needs a live fetch or hash match this turn.
 - Search by default for factual asks. Greetings, identity, incomplete fragments, math, and memory questions ("what did I ask") skip search.
-- Memory is topic-scoped; seeded demo is always labelled. Browser holds chat UI; SQLite holds facts on this machine.
+- Memory is topic-scoped; seeded demo is always labelled. Browser holds chat UI; SQLite holds facts on this machine. Soft ledger prune (`DB_MAX_BYTES`) may drop oldest non-seeded turns; never seeded demo.
 - Answers cite `[n]`; sources are live page or search snippet. Work log is code-built.
 
 ## Invariants (each needs a test)
@@ -31,6 +31,7 @@ Cortex is a chat agent with exactly one tool: web search. Answers are stored as 
 - Changes to dates, zones, verdicts, airlock or SSRF need a unit test in the same change.
 - Prefer `CORTEX_MODE=replay` while developing. Never invent measurements — `DESIGN.md` cites `evals/results/` only.
 - No new dependency without a one-line justification. Never commit `.env` or `data/`.
+- Ledger prune: live page bytes only (not `stat` size); keep seeded rows; document host volume limits in README / ARCHITECTURE.
 
 ## Commands
 
