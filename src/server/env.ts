@@ -37,6 +37,7 @@ export const envSchema = z.object({
   CORTEX_SEED: z.enum(["0", "1"]).default("1"),
   CORTEX_MODE: z.enum(["live", "replay"]).default("live"),
   CORTEX_DEBUG: z.enum(["0", "1"]).default("0"),
+  SEARCH_DAILY_CREDITS: z.coerce.number().int().min(1).max(1_000).default(60),
 });
 
 export type Env = z.infer<typeof envSchema>;

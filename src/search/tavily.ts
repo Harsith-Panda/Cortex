@@ -5,9 +5,10 @@ import type { Clock } from "../core/time/clock";
 import { readUsage, recordUsage, utcDay } from "../llm/usage";
 import { domainOf, rankHits, type SearchHit } from "./rank";
 
-export const SEARCH_DAILY_CREDITS = 30;
+export const SEARCH_DAILY_CREDITS = 60;
 const GENERAL_TTL_MS = 6 * 60 * 60 * 1000;
 const FAST_TTL_MS = 30 * 60 * 1000;
+const LIVE_TTL_MS = 60 * 1000;
 const TAVILY_URL = "https://api.tavily.com/search";
 
 export type SearchKind = "general" | "price" | "live";
@@ -16,6 +17,8 @@ export type SearchQuery = {
   query: string;
   kind?: SearchKind;
   startDate?: string;
+  /** news asks the provider for recent news sources. */
+  topic?: "general" | "news";
 };
 
 export type SearchResult =
@@ -42,6 +45,7 @@ export function createTavilyClient(options: {
   clock: Clock;
   fetchImpl?: typeof fetch;
   endpoint?: string;
+  dailyCredits?: number;
 }): SearchClient {
   const fetchImpl = options.fetchImpl ?? fetch;
   const endpoint = options.endpoint ?? TAVILY_URL;
@@ -53,7 +57,7 @@ export function createTavilyClient(options: {
       const key = cacheKey(query, options.clock.now());
       const existing = inflight.get(key);
       if (existing) return existing;
-      const pending = runSearch(query, key, options, fetchImpl, endpoint, () => reserveCredit(gate, options)).finally(
+      const pending = runSearch(query, key, options, fetchImpl, endpoint, () => reserveCredit(gate, options, options.dailyCredits ?? SEARCH_DAILY_CREDITS)).finally(
         () => {
           inflight.delete(key);
         },
@@ -67,10 +71,11 @@ export function createTavilyClient(options: {
 function reserveCredit(
   gate: { tail: Promise<void> },
   options: { db: DatabaseSync; clock: Clock },
+  dailyCredits: number,
 ): Promise<{ ok: true; spent: number } | { ok: false; creditsUsed: number }> {
   const run = gate.tail.then(() => {
     const creditsUsed = readUsage(options.db, "tavily", "basic", utcDay(options.clock.now())).requests;
-    if (creditsUsed >= SEARCH_DAILY_CREDITS) return { ok: false as const, creditsUsed };
+    if (creditsUsed >= dailyCredits) return { ok: false as const, creditsUsed };
     recordUsage(options.db, {
       provider: "tavily",
       model: "basic",
@@ -152,8 +157,8 @@ function requestBody(query: SearchQuery): Record<string, unknown> {
   const body: Record<string, unknown> = {
     query: query.query,
     search_depth: "basic",
-    topic: "general",
-    max_results: 5,
+    topic: query.topic ?? "general",
+    max_results: 8,
     include_answer: false,
     include_raw_content: false,
   };
@@ -163,11 +168,11 @@ function requestBody(query: SearchQuery): Record<string, unknown> {
 
 function cacheKey(query: SearchQuery, now: Date): string {
   const kind = query.kind ?? "general";
-  const ttl = kind === "general" ? GENERAL_TTL_MS : FAST_TTL_MS;
+  const ttl = ttlMs(kind);
   const bucket = Math.floor(now.getTime() / ttl);
   const normalized = query.query.toLowerCase().replace(/\s+/g, " ").trim();
   return createHash("sha256")
-    .update(`${kind}|${bucket}|${normalized}|${query.startDate ?? ""}`)
+    .update(`${kind}|${bucket}|${normalized}|${query.startDate ?? ""}|${query.topic ?? ""}`)
     .digest("hex");
 }
 
@@ -177,7 +182,7 @@ function readCache(db: DatabaseSync, key: string, now: number, kind: SearchKind)
     | undefined;
   if (!row) return null;
   const age = now - Date.parse(row.ts);
-  const ttl = kind === "general" ? GENERAL_TTL_MS : FAST_TTL_MS;
+  const ttl = ttlMs(kind);
   if (!Number.isFinite(age) || age > ttl) return null;
   try {
     const payload = JSON.parse(row.payload) as SearchHit[];
@@ -185,6 +190,12 @@ function readCache(db: DatabaseSync, key: string, now: number, kind: SearchKind)
   } catch {
     return null;
   }
+}
+
+function ttlMs(kind: SearchKind): number {
+  if (kind === "live") return LIVE_TTL_MS;
+  if (kind === "general") return GENERAL_TTL_MS;
+  return FAST_TTL_MS;
 }
 
 function writeCache(db: DatabaseSync, key: string, ts: string, hits: SearchHit[]): void {

@@ -21,6 +21,12 @@ export const readerOutputSchema = z.object({
   claims: z.array(readerClaimSchema).max(8),
 }).strict();
 
+/**
+ * The envelope only. Each claim is validated one by one in verifyClaims, so one bad claim
+ * (a value over 120 characters, say) drops itself instead of failing the whole read.
+ */
+export const readerEnvelopeSchema = z.object({ claims: z.array(z.unknown()).max(12) });
+
 export const READER_JSON_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -32,7 +38,7 @@ export const READER_JSON_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["entity", "attribute", "value", "volatility_hint", "quote_ids"],
+        required: ["entity", "attribute", "value", "volatility_hint", "quote_ids", "unit", "published_hint"],
         properties: {
           entity: { type: "string" },
           attribute: { type: "string" },

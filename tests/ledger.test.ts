@@ -34,7 +34,7 @@ describe("ledger schema", () => {
         "schema_migrations",
       ]),
     );
-    expect(schemaVersion(db)).toBe(1);
+    expect(schemaVersion(db)).toBe(2);
     db.close();
   });
 
@@ -55,7 +55,7 @@ describe("ledger schema", () => {
     first.close();
 
     const second = openLedger(file);
-    expect(schemaVersion(second)).toBe(1);
+    expect(schemaVersion(second)).toBe(2);
     expect(recallTurns(second, { topic: "Postgres" })).toHaveLength(1);
     second.close();
   });
@@ -113,7 +113,8 @@ describe("recall", () => {
 
     expect(recallTurns(db, { threadId: "demo", topic: "CRM" })[0]?.seeded).toBe(true);
     expect(recallTurns(db, { threadId: "other", topic: "Postgres" })).toEqual([]);
-    expect(recallTurns(db, { topic: 'Postgres" OR weather' })).toEqual([]);
+    const either = recallTurns(db, { topic: 'Postgres" OR weather' }).map((turn) => turn.text);
+    expect(either).toEqual(expect.arrayContaining(["Last Tuesday I asked about Postgres hosting", "The weather in Lisbon is mild"]));
     db.close();
   });
 

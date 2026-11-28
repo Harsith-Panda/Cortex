@@ -68,8 +68,9 @@ export function filterQuery(
   const current = new Set(words(currentMessage));
   const past = new Set(words(pastUserText));
   const publicWords = new Set(publicTerms.flatMap((term) => words(term)));
-  const kept = words(next).filter((word) => {
-    if (STOPWORDS.has(word)) return true;
+  // Short words ("of", "AI", "PM", "UK") are kept: they are never private and they carry meaning.
+  const kept = tokens(next).filter((word) => {
+    if (word.length <= 2 || STOPWORDS.has(word)) return true;
     if (past.has(word) && !current.has(word) && !publicWords.has(word)) {
       removed.push(word);
       return false;
@@ -77,6 +78,10 @@ export function filterQuery(
     return true;
   });
   return { query: kept.join(" "), removed: unique(removed) };
+}
+
+function tokens(text: string): string[] {
+  return text.toLowerCase().match(/[\p{L}\p{N}]+(?:['’.+#-][\p{L}\p{N}]+)*/gu) ?? [];
 }
 
 function words(text: string): string[] {

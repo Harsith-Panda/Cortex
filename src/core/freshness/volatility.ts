@@ -18,7 +18,7 @@ export const WINDOWS: Record<Volatility, { trustS: number; shelfS: number }> = {
 
 /** Most volatile first, so "stock price" is live and a model hint cannot stretch the window. */
 const RULES: Array<{ volatility: Volatility; pattern: RegExp }> = [
-  { volatility: "live", pattern: /\b(stocks?|scores?|outages?|weather)\b/i },
+  { volatility: "live", pattern: /\b(aqi|air quality|weather|temperatures?|scores?|stocks?|crypto|traffic|news|outages?)\b/i },
   { volatility: "price", pattern: /\b(pric(?:e|es|ing)|plans?|fees?|free[- ]tier)\b/i },
   { volatility: "release", pattern: /\b(versions?|features?|launch(?:es|ed)?|shipped|changelog)\b/i },
   { volatility: "policy", pattern: /\b(terms|rules|regulations?|polic(?:y|ies))\b/i },
@@ -39,6 +39,18 @@ export function classifyVolatility(input: {
   const hint = boundedHint(input.hint);
   if (hint) return { ...WINDOWS[hint], volatility: hint, source: "hint" };
   return { ...WINDOWS.release, volatility: "release", source: "default" };
+}
+
+const LIVE_TOPIC = /\b(aqi|air quality|weather|temperatures?|scores?|stocks?|crypto|traffic|news|right now|latest|current|live)\b/i;
+
+/**
+ * The question itself is about a fact that moves. "today" counts only when the
+ * question is not asking whether an earlier answer is still correct.
+ */
+export function isLiveQuestion(text: string): boolean {
+  if (LIVE_TOPIC.test(text)) return true;
+  if (/\btoday\b/i.test(text) && !/\b(ask|asked|correct|still)\b/i.test(text)) return true;
+  return false;
 }
 
 function boundedHint(hint: string | null | undefined): Volatility | null {

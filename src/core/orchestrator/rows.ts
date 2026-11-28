@@ -1,5 +1,6 @@
 import type { CardRow } from "../../shared/events";
-import { claimsInRange, latestClaims, listThreadTurns, turnsInRange, type ListedClaim, type ListedTurn } from "../ledger/list";
+import { claimsBetween, claimsMatching, turnsBetween, type ListedClaim, type ListedTurn } from "../ledger/list";
+import { topicTerms } from "../ledger/recall";
 import { freshnessDecision } from "../freshness/zone";
 import { VOLATILITY, type Volatility } from "../freshness/volatility";
 import type { TimeWindow } from "../time/resolve";
@@ -18,6 +19,7 @@ export type PendingClaim = {
   volatility: Volatility;
   hash: string;
   firstParty: boolean;
+  evidenceKind: "page" | "snippet";
 };
 
 export type WorkingRow = CardRow & {
@@ -28,16 +30,19 @@ export type WorkingRow = CardRow & {
 
 export function loadStored(
   db: DatabaseSync,
-  threadId: string,
+  message: string,
   intent: RoutedIntent["intent"],
   windows: TimeWindow[],
 ): { claims: ListedClaim[]; turns: ListedTurn[] } {
-  if (intent === "followup" || windows.length === 0) {
-    return { claims: latestClaims(db, threadId), turns: listThreadTurns(db, threadId).slice(-6) };
+  if (windows.length > 0) {
+    const claims = windows.flatMap((window) => claimsBetween(db, window.startDate, window.endDate));
+    const turns = windows.flatMap((window) => turnsBetween(db, window.startDate, window.endDate));
+    return { claims: uniqueClaims(claims), turns };
   }
-  const claims = windows.flatMap((window) => claimsInRange(db, threadId, window.startDate, window.endDate));
-  const turns = windows.flatMap((window) => turnsInRange(db, threadId, window.startDate, window.endDate));
-  return { claims: uniqueClaims(claims), turns };
+  if (intent === "fresh") return { claims: [], turns: [] };
+  const topic = topicTerms(message).join(" ");
+  if (!topic) return { claims: [], turns: [] };
+  return { claims: claimsMatching(db, topic), turns: [] };
 }
 
 export function toRow(claim: ListedClaim, message: string, now: Date, timeZone: string): WorkingRow {
@@ -64,8 +69,11 @@ export function toRow(claim: ListedClaim, message: string, now: Date, timeZone: 
     kind: claim.value === claim.quote ? "statement" : "figure",
     residualRisk: decision.residualRisk,
     note: [claim.seeded ? "Demo history: illustrative values" : "", missingSource ? NO_SOURCE : ""].filter(Boolean).join(" ") || undefined,
+    ageS: Math.max(0, Math.floor((now.getTime() - new Date(claim.observedAt).getTime()) / 1000)),
+    trustS: decision.trustS,
+    shelfS: decision.shelfS,
     claim,
-    probe: !claim.seeded && decision.action !== "serve" && Boolean(claim.sourceUrl && claim.quote),
+    probe: !claim.seeded && claim.evidenceKind !== "snippet" && decision.action !== "serve" && Boolean(claim.sourceUrl && claim.quote && claim.evidenceHash),
   };
 }
 
@@ -116,6 +124,9 @@ export function publicRow(row: WorkingRow): CardRow {
     kind: row.kind,
     residualRisk: row.residualRisk,
     note: row.note,
+    ageS: row.ageS,
+    trustS: row.trustS,
+    shelfS: row.shelfS,
   };
 }
 

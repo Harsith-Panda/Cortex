@@ -33,7 +33,10 @@ export async function narrate(
     const looked = windows.map((window) => window.reading).join(" ");
     const nearest = windows[0] ? nearestUserTurns(deps.db, input.threadId, windows[0].startDate) : [];
     const nearestText = nearest.length > 0 ? ` Nearest: ${nearest.map((turn) => turn.localDate).join(", ")}.` : "";
-    const text = `${looked || "I looked through the ledger."} I don't have a record for that day.${nearestText} I can look it up fresh.`;
+    const dated = windows.length > 0;
+    const text = dated
+      ? `${looked || "I looked through the ledger."} I don't have a record for that day.${nearestText} I can look it up fresh. ${notes.join(" ")}`.trim()
+      : `${notes.join(" ")} I looked, and nothing usable came back.`.trim();
     events.push({ event: "token", text });
     return { text, events };
   }
@@ -51,10 +54,9 @@ export async function narrate(
     complete: (messages) => deps.complete("speaker", messages),
   });
   if (spoken.degraded) events.push({ event: "degraded", reason: BUSY });
-  const attribution = factual
-    .filter((row) => row.note?.startsWith("per "))
-    .map((row) => `${row.entity} ${row.note}`)
-    .join(" ");
+  const attribution = [...new Set(
+    factual.filter((row) => row.note?.startsWith("per ")).map((row) => `${row.entity} ${row.note}`),
+  )].join(" ");
   const text = [prefix.join(" "), spoken.text, attribution, notes.join(" ")].filter((part) => part.trim().length > 0).join(" ");
   events.push({ event: "token", text });
   const sources = factual

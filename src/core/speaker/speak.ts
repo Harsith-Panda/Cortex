@@ -54,9 +54,29 @@ export function speakerMessages(input: {
   ];
 }
 
-export function numbersAreGrounded(narrative: string, rows: SpeakerRow[], userMessage: string): boolean {
-  const allowed = new Set(numberValues(`${userMessage}\n${rows.map((row) => row.value).join("\n")}`));
-  return numberValues(narrative).every((value) => allowed.has(value));
+/**
+ * Every number must come from the rows, their quotes (value ⊆ quote, so quote numbers are verified),
+ * the user's message, or code-written notes. Row ids such as "r2" are references, not numbers.
+ */
+export function numbersAreGrounded(narrative: string, rows: SpeakerRow[], userMessage: string, extra = ""): boolean {
+  const allowed = new Set(
+    numberValues(`${userMessage}\n${extra}\n${rows.map((row) => `${row.value}\n${row.quote}`).join("\n")}`),
+  );
+  return numberValues(withoutRefs(narrative)).every((value) => allowed.has(value));
+}
+
+function withoutRefs(text: string): string {
+  return text.replace(/\(?\br\d+\b\)?/gi, " ").replace(/\[\d{1,2}\]/g, " ");
+}
+
+function dateNumbers(now: string, timeZone: string): string {
+  const at = new Date(now);
+  if (Number.isNaN(at.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "numeric", year: "numeric" }).format(at);
+  } catch {
+    return "";
+  }
 }
 
 export function templateSummary(rows: SpeakerRow[]): string {
@@ -76,9 +96,10 @@ export async function speak(args: {
   complete: (messages: ChatMessage[]) => Promise<{ ok: true; text: string } | { ok: false }>;
 }): Promise<{ text: string; degraded: boolean }> {
   const notes = args.notes ?? [];
+  const extra = `${notes.join(" ")} ${dateNumbers(args.now, args.timeZone)}`;
   const firstMessages = speakerMessages({ ...args, notes });
   const first = await args.complete(firstMessages);
-  if (first.ok && numbersAreGrounded(first.text, args.rows, args.userMessage)) {
+  if (first.ok && numbersAreGrounded(first.text, args.rows, args.userMessage, extra)) {
     return { text: first.text, degraded: false };
   }
   if (first.ok) {
@@ -90,7 +111,7 @@ export async function speak(args: {
         content: "That answer used a number that is not in the rows or the user message. Rewrite without new numbers.",
       },
     ]);
-    if (second.ok && numbersAreGrounded(second.text, args.rows, args.userMessage)) {
+    if (second.ok && numbersAreGrounded(second.text, args.rows, args.userMessage, extra)) {
       return { text: second.text, degraded: false };
     }
   }

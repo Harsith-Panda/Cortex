@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { INTENTS, type Intent } from "../ledger/recall";
+import { isLiveQuestion } from "../freshness/volatility";
 import { asksRecheck } from "../freshness/zone";
 
 export const routerSchema = z
@@ -32,18 +33,24 @@ const EXPLAIN = /^(explain|define)\b/i;
 const MATH = /^\s*\d+\s*[+\-*/]\s*\d+\s*$/;
 const ASKED = /\b(what did i ask|i asked)\b/i;
 const FOLLOWUP = /^(what about|and the|and)\b/i;
+/** A plain question is a search. The router model is only for text that is none of the above. */
+const QUESTION = /^(who|what|when|where|why|how|which|is|are|was|were|do|does|did|can|could|will|should|tell me|show me|give me|find|list|compare|best|top|latest|recent|news)\b/i;
 
 /** Code decides when it is sure. The model runs only below 0.8, and only to pick an enum. */
 export function heuristicIntent(text: string): RoutedIntent {
   const trimmed = text.trim();
   if (META.test(trimmed)) return { intent: "meta", confidence: 0.95, queries: [] };
-  if (GREETING.test(trimmed) || REWRITE.test(trimmed) || EXPLAIN.test(trimmed) || MATH.test(trimmed)) {
-    return { intent: "chat", confidence: 0.9, queries: [] };
-  }
   if (ASKED.test(trimmed) && asksRecheck(trimmed)) return { intent: "recheck", confidence: 0.92, queries: [] };
   if (ASKED.test(trimmed)) return { intent: "recall", confidence: 0.9, queries: [] };
+  if (GREETING.test(trimmed) || REWRITE.test(trimmed) || MATH.test(trimmed)) {
+    return { intent: "chat", confidence: 0.9, queries: [] };
+  }
+  if (EXPLAIN.test(trimmed) || isLiveQuestion(trimmed)) {
+    return { intent: "fresh", confidence: 0.9, queries: [] };
+  }
   if (asksRecheck(trimmed) || /\bshortlisted\b/i.test(trimmed)) return { intent: "recheck", confidence: 0.9, queries: [] };
   if (FOLLOWUP.test(trimmed) && trimmed.length < 80) return { intent: "followup", confidence: 0.85, queries: [] };
+  if (QUESTION.test(trimmed) || trimmed.includes("?")) return { intent: "fresh", confidence: 0.85, queries: [] };
   return { intent: "fresh", confidence: 0.55, queries: [] };
 }
 

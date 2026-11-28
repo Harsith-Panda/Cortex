@@ -16,7 +16,7 @@ export type RoleFallback = {
   text: string;
   reason: CallFailure["reason"];
 };
-export type RoleStop = { ok: false; reason: "use_heuristics" | "unverifiable" | CallFailure["reason"] };
+export type RoleStop = { ok: false; reason: "use_heuristics" | "unverifiable" | CallFailure["reason"]; cause: CallFailure["reason"] };
 
 type Step = {
   provider: ProviderName;
@@ -68,8 +68,8 @@ export async function runRole(args: {
   if (args.role === "speaker") {
     return { ok: true, degraded: true, text: args.fallbackText ?? "", reason: last.reason };
   }
-  if (args.role === "reader") return { ok: false, reason: "unverifiable" };
-  return { ok: false, reason: "use_heuristics" };
+  if (args.role === "reader") return { ok: false, reason: "unverifiable", cause: last.reason };
+  return { ok: false, reason: "use_heuristics", cause: last.reason };
 }
 
 function stepsFor(

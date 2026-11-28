@@ -49,8 +49,9 @@ export function persistTurn(
       volatility: pending.volatility,
       trustS: classified.trustS,
       shelfS: classified.shelfS,
-      evidenceHash: pending.hash,
+      evidenceHash: pending.hash || null,
       evidenceNorm: pending.quote,
+      evidenceKind: pending.evidenceKind,
     });
   }
 }

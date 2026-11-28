@@ -12,6 +12,7 @@ export type NewTurn = {
   timeZone: string;
   intent: Intent | null;
   seeded: boolean;
+  provenance?: "recorded" | "user";
 };
 
 export type Turn = {
@@ -79,8 +80,8 @@ export function insertTurn(db: DatabaseSync, turn: NewTurn): number {
   const date = formatIso(localDate(turn.at, turn.timeZone));
   const result = db
     .prepare(
-      `INSERT INTO turns (thread_id, role, text, utc_ts, tz, local_date, intent, seeded)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO turns (thread_id, role, text, utc_ts, tz, local_date, intent, seeded, provenance)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       turn.threadId,
@@ -91,6 +92,7 @@ export function insertTurn(db: DatabaseSync, turn: NewTurn): number {
       date,
       turn.intent,
       turn.seeded ? 1 : 0,
+      turn.provenance ?? "recorded",
     );
   return Number(result.lastInsertRowid);
 }
@@ -177,15 +179,47 @@ function selectRecall<T>(
     params.push(query.endDate);
   }
 
-  const orderColumn = table === "turns" ? "turns.utc_ts" : "claims.observed_at";
-  const sql = `SELECT ${table}.* FROM ${from}${where.length > 0 ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY ${orderColumn} DESC LIMIT ?`;
+  const rank = query.topic !== undefined ? `bm25(${fts})` : table === "turns" ? "turns.utc_ts DESC" : "claims.observed_at DESC";
+  const order = query.topic !== undefined ? rank : rank;
+  const sql = `SELECT ${table}.* FROM ${from}${where.length > 0 ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY ${order} LIMIT ?`;
   params.push(query.limit ?? 20);
   return db.prepare(sql).all(...params) as T[];
 }
 
-/** Quote each word so FTS operators in the user's text cannot change the query. */
+const TOPIC_SKIP = new Set([
+  "about", "and", "any", "ask", "asked", "before", "correct", "did", "earlier", "for",
+  "from", "has", "have", "how", "i", "is", "it", "me", "my", "of", "on", "or", "our",
+  "previously", "since", "still", "tell", "that", "the", "then", "this", "today", "was",
+  "we", "were", "what", "with", "you", "your",
+]);
+
+/** Topic words only. Recall words and stopwords are not part of the subject. */
+export function topicTerms(text: string): string[] {
+  const tokens = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const terms: string[] = [];
+  for (const token of tokens) {
+    if (token.length <= 2 || TOPIC_SKIP.has(token) || terms.includes(token)) continue;
+    terms.push(token);
+  }
+  return terms;
+}
+
+/**
+ * Quote each word so FTS operators in the user's text cannot change the query.
+ * OR, because a recall asks for any of the topic words, not every one of them.
+ */
 export function toFtsMatch(topic: string): string | null {
   const tokens = topic.match(/[\p{L}\p{N}]+/gu);
   if (!tokens || tokens.length === 0) return null;
-  return tokens.map((token) => `"${token}"`).join(" AND ");
+  return tokens.map((token) => `"${token}"`).join(" OR ");
+}
+
+/** Share of the combined topic words that appear in both questions. */
+export function topicOverlap(left: string, right: string): number {
+  const a = topicTerms(left);
+  const b = new Set(topicTerms(right));
+  if (a.length === 0 || b.size === 0) return 0;
+  const shared = a.filter((term) => b.has(term)).length;
+  const union = new Set([...a, ...b]).size;
+  return union === 0 ? 0 : shared / union;
 }

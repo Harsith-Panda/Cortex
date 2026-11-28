@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { handleTurn } from "../core/orchestrator/turn";
-import { READER_JSON_SCHEMA, readerOutputSchema } from "../core/reader/schema";
+import { READER_JSON_SCHEMA, readerEnvelopeSchema } from "../core/reader/schema";
 import { ROUTER_JSON_SCHEMA, routerSchema } from "../core/router/intent";
 import { systemClock } from "../core/time/clock";
 import { openLedger } from "../core/ledger/db";
@@ -11,6 +11,8 @@ import { loadFixtures, replayTransport } from "../llm/replay";
 import { runRole } from "../llm/roles";
 import { fetchTransport } from "../llm/transport";
 import { GROQ_BASE_URL } from "../llm/client";
+import { createExaClient } from "../search/exa";
+import { withFallback } from "../search/fallback";
 import { replayFetchDeps, replaySearchClient } from "../search/replay";
 import { createTavilyClient } from "../search/tavily";
 import { createApp } from "./app";
@@ -28,7 +30,10 @@ const limiter = new Limiter();
 const transport = env.CORTEX_MODE === "replay" ? replayTransport(loadFixtures("evals/fixtures/llm")) : fetchTransport();
 const search = env.CORTEX_MODE === "replay"
   ? replaySearchClient()
-  : createTavilyClient({ apiKey: env.TAVILY_API_KEY, db, clock });
+  : withFallback(
+    createTavilyClient({ apiKey: env.TAVILY_API_KEY, db, clock, dailyCredits: env.SEARCH_DAILY_CREDITS }),
+    env.EXA_API_KEY.length > 0 ? createExaClient({ apiKey: env.EXA_API_KEY }) : null,
+  );
 const fetchDeps = env.CORTEX_MODE === "replay" ? replayFetchDeps(DEMO_PAGES) : undefined;
 
 if (env.CORTEX_MODE === "live" && env.GROQ_API_KEY.length > 0) {
@@ -64,7 +69,7 @@ const app = await createApp(env, client, {
         limiter,
         clock,
         db,
-        schema: role === "router" ? routerSchema : role === "reader" ? readerOutputSchema : undefined,
+        schema: role === "router" ? routerSchema : role === "reader" ? readerEnvelopeSchema : undefined,
         jsonSchema: role === "router" ? ROUTER_JSON_SCHEMA : role === "reader" ? READER_JSON_SCHEMA : undefined,
       });
       if (!result.ok || result.degraded) return { ok: false };

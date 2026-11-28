@@ -39,7 +39,11 @@ describe("intent heuristics", () => {
     expect(heuristicIntent(SAMPLES[2]).intent).toBe("recheck");
     for (const sample of SAMPLES) expect(heuristicIntent(sample).confidence).toBeGreaterThanOrEqual(0.8);
     expect(heuristicIntent("hello").intent).toBe("chat");
-    expect(heuristicIntent("is bun ready for production?").confidence).toBeLessThan(0.8);
+    expect(heuristicIntent("bun production readiness").confidence).toBeLessThan(0.8);
+    for (const question of ["is bun ready for production?", "AQI of Delhi", "who is the PM of India", "explain how DNS works"]) {
+      expect(heuristicIntent(question)).toMatchObject({ intent: "fresh" });
+      expect(heuristicIntent(question).confidence).toBeGreaterThanOrEqual(0.8);
+    }
     expect(parseMath("2 + 2")).toBe(4);
   });
 });
@@ -174,26 +178,41 @@ describe("sample prompts in replay", () => {
 });
 
 describe("fresh research and a sourced recheck", () => {
-  it("serves a first-party price and a third-party price with a per note", async () => {
+  it("answers a price question from the page, cites it, and stores the cited passage", async () => {
     const db = openLedger(":memory:");
     databases.push(db);
     const first = await research(db, "https://supabase.com/pricing", "supabase.com");
-    const firstRows = rowsOf(first);
-    expect(firstRows.some((row) => row.verdict === "new_since" || row.verdict === "unverifiable")).toBe(false);
-    expect(firstRows.find((row) => row.entity === "Supabase")).toMatchObject({ verdict: "served", value: "$25" });
-    expect(firstRows.find((row) => row.entity === "Supabase")?.note ?? "").not.toContain("per ");
-    const firstDone = first.find((event) => event.event === "done");
-    expect(firstDone && firstDone.event === "done" && firstDone.text).toContain("$25");
+    const sources = first.find((event) => event.event === "sources");
+    expect(sources && sources.event === "sources" && sources.sources[0]).toMatchObject({ n: 1, domain: "supabase.com", kind: "page", cited: true });
+    const done = first.find((event) => event.event === "done");
+    expect(done && done.event === "done" && done.text).toContain("$25");
+    expect(done && done.event === "done" && done.text).toContain("[1]");
+    expect(first.some((event) => event.event === "degraded")).toBe(false);
+    const stored = db.prepare("SELECT source_url, evidence_kind, evidence_hash, volatility FROM claims").all() as Array<{
+      source_url: string;
+      evidence_kind: string;
+      evidence_hash: string;
+      volatility: string;
+    }>;
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ source_url: "https://supabase.com/pricing", evidence_kind: "page", volatility: "price" });
+    expect(stored[0]?.evidence_hash.length).toBeGreaterThan(10);
+  });
 
-    const third = await research(db, "https://techcrunch.com/supabase", "techcrunch.com", "fresh-2");
-    const thirdRows = rowsOf(third);
-    expect(thirdRows.find((row) => row.entity === "Supabase")).toMatchObject({
-      verdict: "served",
-      note: "per techcrunch.com",
-    });
-    const thirdDone = third.find((event) => event.event === "done");
-    expect(thirdDone && thirdDone.event === "done" && thirdDone.text).toContain("per techcrunch.com");
-    expect(thirdDone && thirdDone.event === "done" && thirdDone.text).toContain("$25");
+  it("labels a snippet-only source and keeps working when the page is blocked", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const blocked: FetchDeps = {
+      lookupHost: async () => ["1.1.1.1"],
+      fetchImpl: async () => new Response("no", { status: 403, headers: { "content-type": "text/html" } }),
+    };
+    const third = await research(db, "https://techcrunch.com/supabase", "techcrunch.com", "fresh-2", blocked);
+    const sources = third.find((event) => event.event === "sources");
+    expect(sources && sources.event === "sources" && sources.sources[0]).toMatchObject({ domain: "techcrunch.com", kind: "snippet" });
+    const done = third.find((event) => event.event === "done");
+    expect(done && done.event === "done" && done.text).toContain("$25");
+    const log = third.find((event) => event.event === "work_log");
+    expect(log && log.event === "work_log" && log.blocked).toHaveLength(1);
   });
 
   it("fetches hit pages together", async () => {
@@ -293,7 +312,7 @@ async function research(
     async search() {
       return {
         ok: true,
-        hits: hits ?? [{ url, title: "Pricing", snippet: "", domain }],
+        hits: hits ?? [{ url, title: "Pricing", snippet: "The Supabase Pro plan costs $25 per month.", domain }],
         cached: false,
         creditsUsed: 1,
       };
@@ -309,28 +328,14 @@ async function research(
         lookupHost: async () => ["1.1.1.1"],
         fetchImpl: async () => new Response(PAGE, { status: 200, headers: { "content-type": "text/html" } }),
       },
-      complete: async (role) => {
-        if (role !== "reader") return { ok: false };
-        return {
-          ok: true,
-          text: JSON.stringify({
-            claims: [{
-              entity: "Supabase",
-              attribute: "price",
-              value: "$25",
-              volatility_hint: "price",
-              quote_ids: ["s1"],
-            }],
-          }),
-        };
+      complete: async (role, messages) => {
+        if (role !== "speaker") return { ok: false };
+        const line = messages.at(-1)?.content.match(/\[1\] ([^\n]+)/)?.[1];
+        return line ? { ok: true, text: `${line} [1]` } : { ok: false };
       },
     },
   )) events.push(event);
   return events;
-}
-
-function rowsOf(events: CortexEvent[]) {
-  return events.flatMap((event) => event.event === "card" || event.event === "card_patch" ? event.rows : []);
 }
 
 async function ask(db: ReturnType<typeof openLedger>, message: string, search: SearchClient = replaySearchClient()) {

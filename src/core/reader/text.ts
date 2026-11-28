@@ -97,10 +97,25 @@ function isDecimalDot(text: string, index: number): boolean {
 
 function decodeEntities(text: string): string {
   return text
+    .replace(/&#(\d{1,6});/g, (whole, code: string) => safeChar(Number(code), whole))
+    .replace(/&#x([0-9a-f]{1,6});/gi, (whole, code: string) => safeChar(parseInt(code, 16), whole))
+    .replace(/&(?:rsquo|lsquo);/g, "'")
+    .replace(/&(?:rdquo|ldquo);/g, '"')
+    .replace(/&(?:ndash|mdash);/g, "-")
+    .replace(/&hellip;/g, "...")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
+}
+
+function safeChar(code: number, fallback: string): string {
+  if (!Number.isFinite(code) || code < 32 || code > 0x10ffff) return fallback;
+  try {
+    return String.fromCodePoint(code);
+  } catch {
+    return fallback;
+  }
 }

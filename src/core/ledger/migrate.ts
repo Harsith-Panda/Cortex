@@ -121,6 +121,11 @@ CREATE TRIGGER claims_au AFTER UPDATE ON claims BEGIN
 END;
 `;
 
+const MIGRATION_V2 = `
+ALTER TABLE turns ADD COLUMN provenance TEXT NOT NULL DEFAULT 'recorded';
+ALTER TABLE claims ADD COLUMN evidence_kind TEXT;
+`;
+
 export function migrate(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -128,13 +133,18 @@ export function migrate(db: DatabaseSync): void {
       applied_at TEXT NOT NULL
     )
   `);
-  const applied = db.prepare("SELECT version FROM schema_migrations WHERE version = 1").get();
-  if (applied) return;
+  apply(db, 1, MIGRATION_V1);
+  apply(db, 2, MIGRATION_V2);
+}
 
+function apply(db: DatabaseSync, version: number, sql: string): void {
+  const applied = db.prepare("SELECT version FROM schema_migrations WHERE version = ?").get(version);
+  if (applied) return;
   db.exec("BEGIN");
   try {
-    db.exec(MIGRATION_V1);
-    db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (1, ?)").run(
+    db.exec(sql);
+    db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)").run(
+      version,
       new Date().toISOString(),
     );
     db.exec("COMMIT");
