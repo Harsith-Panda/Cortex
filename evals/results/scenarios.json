@@ -1,8 +1,8 @@
 {
   "suite": "scenarios-1-21",
   "mode": "replay",
-  "startedAt": "2026-11-28T13:52:46.191Z",
-  "finishedAt": "2026-11-28T13:52:46.403Z",
+  "startedAt": "2026-11-28T16:33:19.779Z",
+  "finishedAt": "2026-11-28T16:33:20.008Z",
   "passed": 21,
   "failed": 0,
   "cases": [
@@ -25,7 +25,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 37
+      "elapsedMs": 43
     },
     {
       "id": "02-november-recall-recheck",
@@ -42,7 +42,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 117
+      "elapsedMs": 115
     },
     {
       "id": "03-tuesday-ambiguity",
@@ -84,7 +84,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 27
+      "elapsedMs": 40
     },
     {
       "id": "05-unchanged-confirmed-live",
@@ -118,7 +118,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 3
+      "elapsedMs": 4
     },
     {
       "id": "07-page-gone",
@@ -148,7 +148,7 @@
           "ok": true
         },
         {
-          "name": "not confirmed_live",
+          "name": "reason third_party",
           "ok": true
         }
       ],
@@ -220,7 +220,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 4
+      "elapsedMs": 1
     },
     {
       "id": "13-injection-page",
@@ -262,7 +262,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 4
+      "elapsedMs": 7
     },
     {
       "id": "15-memory-leak",
@@ -346,7 +346,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 3
+      "elapsedMs": 2
     },
     {
       "id": "19-search-down",

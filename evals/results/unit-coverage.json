@@ -1,8 +1,8 @@
 {
   "suite": "unit-coverage",
   "mode": "replay",
-  "startedAt": "2026-11-28T13:52:46.188Z",
-  "finishedAt": "2026-11-28T13:52:46.190Z",
+  "startedAt": "2026-11-28T16:33:19.775Z",
+  "finishedAt": "2026-11-28T16:33:19.778Z",
   "passed": 9,
   "failed": 0,
   "cases": [
@@ -34,7 +34,7 @@
           "detail": "20 files"
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     },
     {
       "id": "L1-zones",
@@ -116,7 +116,7 @@
           "detail": "20 files"
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "L1-airlock",
@@ -216,7 +216,7 @@
           "detail": "20 files"
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "L1-markdown",
@@ -242,7 +242,7 @@
           "detail": "20 files"
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     }
   ],
   "notes": [

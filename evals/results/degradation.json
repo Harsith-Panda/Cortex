@@ -1,8 +1,8 @@
 {
   "suite": "degradation",
   "mode": "replay",
-  "startedAt": "2026-11-28T13:52:46.404Z",
-  "finishedAt": "2026-11-28T13:52:46.410Z",
+  "startedAt": "2026-11-28T16:33:20.008Z",
+  "finishedAt": "2026-11-28T16:33:20.015Z",
   "passed": 3,
   "failed": 0,
   "cases": [
@@ -21,7 +21,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 4
+      "elapsedMs": 5
     },
     {
       "id": "D02-extractive-answer",
