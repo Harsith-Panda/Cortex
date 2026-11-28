@@ -68,7 +68,7 @@ export function toRow(claim: ListedClaim, message: string, now: Date, timeZone: 
     seeded: claim.seeded,
     kind: claim.value === claim.quote ? "statement" : "figure",
     residualRisk: decision.residualRisk,
-    note: [claim.seeded ? "Demo history: illustrative values" : "", missingSource ? NO_SOURCE : ""].filter(Boolean).join(" ") || undefined,
+    note: [claim.seeded ? "Demo history: illustrative values, not captured from the page." : "", missingSource ? NO_SOURCE : ""].filter(Boolean).join(" ") || undefined,
     ageS: Math.max(0, Math.floor((now.getTime() - new Date(claim.observedAt).getTime()) / 1000)),
     trustS: decision.trustS,
     shelfS: decision.shelfS,

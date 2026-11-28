@@ -2,6 +2,8 @@
 export const GROQ_RPM = 30;
 export const GROQ_TPM = 8_000;
 export const GROQ_TPD = 200_000;
+/** Requests per model per day. LIMITS.md: 1,000 RPD on the free Groq models. */
+export const GROQ_RPD = 1_000;
 export const MAX_INPUT_TOKENS = 3_500;
 export const MAX_OUTPUT_TOKENS = {
   speaker: 1_000,

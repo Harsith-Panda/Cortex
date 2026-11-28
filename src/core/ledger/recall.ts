@@ -4,6 +4,8 @@ import { formatIso, localDate } from "../time/zone";
 export const INTENTS = ["fresh", "recall", "recheck", "followup", "chat", "meta"] as const;
 export type Intent = (typeof INTENTS)[number];
 
+export type Outcome = "answered" | "unanswered" | "recall" | "chat";
+
 export type NewTurn = {
   threadId: string;
   role: "user" | "assistant";
@@ -13,6 +15,9 @@ export type NewTurn = {
   intent: Intent | null;
   seeded: boolean;
   provenance?: "recorded" | "user";
+  outcome?: Outcome | null;
+  topicKey?: string | null;
+  resolved?: string | null;
 };
 
 export type Turn = {
@@ -80,8 +85,8 @@ export function insertTurn(db: DatabaseSync, turn: NewTurn): number {
   const date = formatIso(localDate(turn.at, turn.timeZone));
   const result = db
     .prepare(
-      `INSERT INTO turns (thread_id, role, text, utc_ts, tz, local_date, intent, seeded, provenance)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO turns (thread_id, role, text, utc_ts, tz, local_date, intent, seeded, provenance, outcome, topic_key, resolved)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       turn.threadId,
@@ -93,6 +98,9 @@ export function insertTurn(db: DatabaseSync, turn: NewTurn): number {
       turn.intent,
       turn.seeded ? 1 : 0,
       turn.provenance ?? "recorded",
+      turn.outcome ?? null,
+      turn.topicKey ?? null,
+      turn.resolved ?? null,
     );
   return Number(result.lastInsertRowid);
 }
@@ -187,21 +195,48 @@ function selectRecall<T>(
 }
 
 const TOPIC_SKIP = new Set([
-  "about", "and", "any", "ask", "asked", "before", "correct", "did", "earlier", "for",
-  "from", "has", "have", "how", "i", "is", "it", "me", "my", "of", "on", "or", "our",
-  "previously", "since", "still", "tell", "that", "the", "then", "this", "today", "was",
-  "we", "were", "what", "with", "you", "your",
+  "about", "also", "and", "any", "are", "ask", "asked", "been", "before", "can", "correct", "did", "does",
+  "earlier", "for", "from", "has", "have", "her", "him", "his", "how", "into", "its", "me", "my", "not", "our",
+  "please", "previously", "since", "still", "tell", "that", "the", "their", "them", "then", "there", "they",
+  "this", "today", "was", "we", "were", "what", "when", "where", "which", "who", "why", "will", "with",
+  "would", "you", "your", "could", "should", "is", "it", "of", "on", "or", "to", "in", "at", "an", "be", "do",
+  "if", "so", "as", "by", "up", "no", "am", "us", "he", "she", "i", "a",
 ]);
 
-/** Topic words only. Recall words and stopwords are not part of the subject. */
+/** Topic words only. Recall words and stopwords are not part of the subject. Two letters are kept: "cm", "pm", "uk". */
 export function topicTerms(text: string): string[] {
   const tokens = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const terms: string[] = [];
   for (const token of tokens) {
-    if (token.length <= 2 || TOPIC_SKIP.has(token) || terms.includes(token)) continue;
+    if (token.length < 2 || TOPIC_SKIP.has(token) || terms.includes(token)) continue;
     terms.push(token);
   }
   return terms;
+}
+
+/** Two askings are the same subject when this much of their words are shared. */
+export const SAME_SUBJECT = 0.75;
+
+/** A stable key for "the same question": sorted topic words. Two askings of one subject share most of it. */
+export function topicKey(text: string): string {
+  return [...topicTerms(text)].sort().slice(0, 8).join(" ");
+}
+
+/** Share of the combined words that two topic keys have in common. */
+export function keyOverlap(left: string, right: string): number {
+  const a = new Set(left.split(" ").filter(Boolean));
+  const b = new Set(right.split(" ").filter(Boolean));
+  if (a.size === 0 || b.size === 0) return 0;
+  const shared = [...a].filter((term) => b.has(term)).length;
+  return shared / new Set([...a, ...b]).size;
+}
+
+/** Share of the question's topic words that a passage contains. Code uses it to keep junk out of memory. */
+export function coverage(question: string, passage: string): number {
+  const terms = topicTerms(question);
+  if (terms.length === 0) return 0;
+  const words = new Set(topicTerms(passage));
+  return terms.filter((term) => words.has(term)).length / terms.length;
 }
 
 /**

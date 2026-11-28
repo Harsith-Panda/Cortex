@@ -91,9 +91,15 @@ describe("answer guard", () => {
 
 describe("comparison", () => {
   it("compares figures, not words, and never claims the world is unchanged", () => {
-    expect(compareAnswers("AQI is 312 [1].", "AQI is 280 [1].")).toEqual({ kind: "different_figures", now: ["280"], then: ["312"] });
-    expect(compareAnswers("AQI is 312 [1].\n\nAs of Fri 27 Nov, 10:00.", "It is 312 [2]. As of Sat 28 Nov, 11:00.")).toEqual({ kind: "same_figures" });
-    expect(compareAnswers("Modi is PM.", "Modi is PM.")).toEqual({ kind: "no_figures" });
+    expect(compareAnswers("AQI is 312 [1].", "AQI is 280 [1].")).toEqual({ kind: "different", now: ["280"], then: ["312"] });
+    expect(compareAnswers("AQI is 312 [1].\n\nAs of Fri 27 Nov, 10:00.", "It is 312 [2]. As of Sat 28 Nov, 11:00.")).toEqual({ kind: "same" });
+    expect(compareAnswers("it rains.", "it rains.")).toEqual({ kind: "no_facts" });
+    // A changed name is a difference, not only a changed number.
+    expect(compareAnswers("M. K. Stalin is the Chief Minister of Tamil Nadu [1].", "Joseph Vijay is the Chief Minister of Tamil Nadu [1].")).toMatchObject({ kind: "different", now: ["joseph vijay"] });
+    // The same person under a longer or shorter name, and extra detail that was not there before, are not a change.
+    expect(compareAnswers("C. Joseph Vijay took office on 10 May [1].", "Chandrasekhar Joseph Vijay is the Chief Minister, sworn in 10 May, the 13th [1].")).toEqual({ kind: "same" });
+    // Rewording that only drops a word is not a change.
+    expect(compareAnswers("Delhi AQI is 312 [1].", "It is 312 [1].")).toEqual({ kind: "same" });
   });
 });
 

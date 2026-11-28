@@ -3,20 +3,22 @@ import { filterQuery } from "../airlock/filter";
 import { compareAnswers } from "../answer/compare";
 import { citationsIn } from "../answer/guard";
 import { selectPassages, type Evidence, type Passage } from "../answer/passages";
+import { looksUnanswered, onTopic } from "../answer/quality";
 import { writeAnswer } from "../answer/write";
 import { locateEvidence, looksJsOnly } from "../freshness/region";
 import { classifyVolatility, isLiveQuestion } from "../freshness/volatility";
-import { nextAssistantTurn, pastUserText } from "../ledger/list";
-import { recallTurns, topicOverlap, topicTerms } from "../ledger/recall";
+import { nextAssistantTurn, pastUserText, topicHistory } from "../ledger/list";
+import { topicTerms, type Outcome } from "../ledger/recall";
 import { htmlToText } from "../reader/text";
 import { fetchPage } from "../../search/fetch";
 import type { SearchHit } from "../../search/rank";
 import { searchMany, type SearchQuery } from "../../search/tavily";
-import { persistTurn } from "./persist";
-import { comparisonPair, emptyWorkLog, queryBudget, type WorkLog } from "./research";
+import { persistTurn, type PersistOptions } from "./persist";
+import { comparisonPair, emptyWorkLog, queryBudget, since, stampStage, type WorkLog } from "./research";
 import type { WorkingRow } from "./rows";
 import type { TurnDeps, TurnInput } from "./turn";
 import type { RoutedIntent } from "../router/intent";
+import { subjectText } from "../router/memory";
 import { WINDOWS } from "../freshness/volatility";
 
 type SourceItem = Extract<CortexEvent, { event: "sources" }>["sources"][number];
@@ -53,7 +55,11 @@ export async function* webAnswer(
   const message = input.message.trim();
   const question = options.question ?? message;
   const live = isLiveQuestion(question);
-  const earlier = options.earlier ?? findEarlier(deps, question, now);
+  const standalone = options.context ? `${options.context} ${question}` : question;
+  const topicText = subjectText(standalone) || question;
+  // What the user typed may be "and in Mumbai?". The turn is stored with the question it was answered as.
+  const resolved = standalone !== message ? standalone : undefined;
+  const earlier = options.earlier ?? findEarlier(deps, topicText, now);
   let hits = options.hits ?? [];
 
   if (hits.length === 0) {
@@ -64,10 +70,19 @@ export async function* webAnswer(
       return { ...query, query: clean.query, removed: clean.removed };
     });
     const removed = filtered.flatMap((query) => query.removed);
-    if (removed.length > 0) yield { event: "airlock", removed };
+    if (removed.length > 0) {
+      yield {
+        event: "airlock",
+        removed,
+        query: filtered.map((query) => query.query).filter((query) => query.length > 0).join(" · "),
+        before: planned.map((query) => query.query).join(" · "),
+      };
+    }
     const usable = filtered.filter((query) => query.query.length > 0);
     yield { event: "status", text: "Searching the web" };
+    const searchAt = deps.clock.now().getTime();
     const searched = await searchMany(deps.search, usable, "fresh");
+    stampStage(log, "searchMs", since(deps.clock.now(), searchAt));
     log.queries = usable.map((query) => query.query);
     log.cacheHits = searched.filter((result) => result.ok && result.cached).length;
     hits = dedupe(searched.flatMap((result) => (result.ok ? result.hits : []))).slice(0, MAX_HITS);
@@ -77,23 +92,26 @@ export async function* webAnswer(
         ? "I can't search right now: today's free search credits are used up. I won't answer a factual question from memory. Try again tomorrow, or add a second search key in .env."
         : "I searched, but no results came back. Try rephrasing, or ask again in a minute.";
       if (credits) yield { event: "status", text: "Search credits are used up for today" };
-      yield* finish(input, deps, now, log, started, text, []);
+      yield* finish(input, deps, now, log, started, text, [], [], { outcome: "unanswered", topicText, resolved });
       return;
     }
   }
   log.resultsRead = hits.length;
 
   yield { event: "status", text: `Reading ${Math.min(FETCH_TOP, hits.length)} pages` };
+  const readAt = deps.clock.now().getTime();
   const evidence = await gather(hits, deps, log);
+  stampStage(log, "readerMs", since(deps.clock.now(), readAt));
   const selected = selectPassages(question, evidence);
 
   if (selected.passages.length === 0) {
     const text = "I found pages but could not pull a readable passage that answers this. The sources are listed below so you can open them.";
-    yield* finish(input, deps, now, log, started, text, evidenceSources(selected.sources, [], now), []);
+    yield* finish(input, deps, now, log, started, text, evidenceSources(selected.sources, [], now), [], { outcome: "unanswered", topicText, resolved });
     return;
   }
 
   yield { event: "status", text: "Writing the answer" };
+  const speakAt = deps.clock.now().getTime();
   const written = await writeAnswer({
     question,
     userMessage: message,
@@ -104,6 +122,7 @@ export async function* webAnswer(
     earlierQuestion: options.context,
     complete: (messages) => deps.complete("speaker", messages),
   });
+  stampStage(log, "speakerMs", since(deps.clock.now(), speakAt));
   if (written.degraded) {
     yield {
       event: "degraded",
@@ -114,17 +133,27 @@ export async function* webAnswer(
   }
 
   const cited = new Set(citationsIn(written.text));
-  const comparison = earlier?.answer ? compareAnswers(earlier.answer, written.text) : null;
-  const memoryNote = earlier ? earlierLine(earlier, comparison, input.timeZone) : undefined;
+  // Memory keeps only what answers the question. A refusal or an off-topic passage is never stored as a fact.
+  const keep = looksUnanswered(written.text)
+    ? []
+    : onTopic(topicText, selected.passages.filter((passage) => cited.has(passage.sourceN)));
+  const outcome: Outcome = keep.length > 0 ? "answered" : "unanswered";
+  const comparison = outcome === "answered" && earlier?.answer ? compareAnswers(earlier.answer, written.text) : null;
+  const memoryNote = outcome === "answered" && earlier ? earlierLine(earlier, comparison, input.timeZone) : undefined;
   const body = [written.text, memoryNote, `As of ${stamp(now, input.timeZone)}.`].filter(Boolean).join("\n\n");
   if (memoryNote) log.memoryNote = memoryNote;
 
-  const rows = claimRows(question, selected.passages.filter((passage) => cited.has(passage.sourceN)), evidence);
+  const rows = claimRows(topicText, keep, evidence);
   const quotes = new Map<number, string>();
   for (const passage of selected.passages) {
     if (!quotes.has(passage.sourceN)) quotes.set(passage.sourceN, passage.text);
   }
-  yield* finish(input, deps, now, log, started, body, evidenceSources(selected.sources, [...cited], now, quotes), rows);
+  yield* finish(input, deps, now, log, started, body, evidenceSources(selected.sources, [...cited], now, quotes), rows, {
+    outcome,
+    topicText,
+    resolved,
+    coreText: written.text,
+  });
 }
 
 async function* finish(
@@ -135,13 +164,14 @@ async function* finish(
   started: number,
   text: string,
   sources: SourceItem[],
-  rows: WorkingRow[] = [],
+  rows: WorkingRow[],
+  persist: PersistOptions,
 ): AsyncGenerator<CortexEvent> {
   yield { event: "token", text };
   if (sources.length > 0) yield { event: "sources", sources };
   log.elapsedMs = Math.max(0, deps.clock.now().getTime() - started);
-  yield { event: "work_log", ...log };
-  persistTurn(input, deps, "fresh", input.message.trim(), text, rows, now);
+  const memory = persistTurn(input, deps, "fresh", input.message.trim(), text, rows, now, persist);
+  yield { event: "work_log", ...log, memory };
   yield { event: "done", text, shape: "plain", checkedAt: deps.clock.now().toISOString() };
 }
 
@@ -273,13 +303,11 @@ function claimRows(question: string, passages: Passage[], evidence: Evidence[]):
   }).filter((row) => (row.pendingClaim?.url.length ?? 0) > 0);
 }
 
-function findEarlier(deps: TurnDeps, question: string, now: Date): WebOptions["earlier"] {
-  const topic = topicTerms(question).join(" ");
-  if (!topic) return undefined;
-  const match = recallTurns(deps.db, { topic, limit: 8 })
-    .filter((turn) => turn.role === "user" && !turn.seeded)
+/** The newest earlier answer to the same subject, from memory. Only answered, real questions count. */
+function findEarlier(deps: TurnDeps, topicText: string, now: Date): WebOptions["earlier"] {
+  const match = topicHistory(deps.db, topicText)
+    .filter((turn) => !turn.seeded && turn.provenance === "recorded")
     .filter((turn) => now.getTime() - Date.parse(turn.utcTs) > 30_000)
-    .filter((turn) => topicOverlap(question, turn.text) >= 0.6)
     .sort((a, b) => Date.parse(b.utcTs) - Date.parse(a.utcTs))[0];
   if (!match) return undefined;
   const reply = nextAssistantTurn(deps.db, match);
@@ -293,11 +321,11 @@ function earlierLine(
 ): string {
   const when = stamp(new Date(earlier.at), earlier.timeZone || timeZone);
   const head = `You asked this before, on ${when}.`;
-  if (!comparison || comparison.kind === "no_figures") return `${head} Earlier answer is in your history.`;
-  if (comparison.kind === "same_figures") return `${head} The figures in this answer match what I said then.`;
+  if (!comparison || comparison.kind === "no_facts") return `${head} Earlier answer is in your history.`;
+  if (comparison.kind === "same") return `${head} Nothing in this answer replaces a name or figure from that answer.`;
   const now = comparison.now.join(", ") || "none new";
   const then = comparison.then.join(", ") || "none dropped";
-  return `${head} The figures differ from that answer. Now: ${now}. Then: ${then}.`;
+  return `${head} A name or figure differs from that answer. Now: ${now}. Then: ${then}. This replaces the older record in memory.`;
 }
 
 export function stamp(at: Date, timeZone: string): string {

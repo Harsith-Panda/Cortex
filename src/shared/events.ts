@@ -43,7 +43,14 @@ export const cortexEventSchema = z.discriminatedUnion("event", [
     shape: z.enum(["plain", "ledger", "recall"]).optional(),
   }),
   z.object({ event: z.literal("card_patch"), rows: z.array(cardRowSchema) }),
-  z.object({ event: z.literal("airlock"), removed: z.array(z.string()) }),
+  z.object({
+    event: z.literal("airlock"),
+    removed: z.array(z.string()),
+    /** Query after the airlock, safe to show. */
+    query: z.string().optional(),
+    /** Query before the airlock. Removed terms are barred, never printed. */
+    before: z.string().optional(),
+  }),
   z.object({ event: z.literal("token"), text: z.string() }),
   z.object({
     event: z.literal("sources"),
@@ -75,7 +82,30 @@ export const cortexEventSchema = z.discriminatedUnion("event", [
     dropped: z.number(),
     cacheHits: z.number(),
     memoryNote: z.string().optional(),
+    /** What this turn did to memory. Code-written, shown so the user can see that memory is kept and updated. */
+    memory: z.object({
+      outcome: z.enum(["answered", "unanswered", "recall", "chat"]),
+      saved: z.number(),
+      replaced: z.number(),
+      unchanged: z.number(),
+      topic: z.string(),
+    }).optional(),
     elapsedMs: z.number().optional(),
+    stages: z.object({
+      ledgerMs: z.number(),
+      probeMs: z.number(),
+      searchMs: z.number(),
+      readerMs: z.number(),
+      speakerMs: z.number(),
+    }).optional(),
+  }),
+  z.object({
+    event: z.literal("no_record"),
+    for: z.string(),
+    looked: z.string(),
+    nearest: z.string(),
+    /** What "Search fresh" should look up. Set when the miss is about a subject, not a date. */
+    search: z.string().optional(),
   }),
   z.object({
     event: z.literal("recall_entry"),

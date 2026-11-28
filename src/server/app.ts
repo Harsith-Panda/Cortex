@@ -3,8 +3,8 @@ import type { DatabaseSync } from "node:sqlite";
 import express, { type Express } from "express";
 import { z } from "zod";
 import { createServer as createViteServer } from "vite";
-import { listThreadTurns, listThreads } from "../core/ledger/list";
-import { latestClaims } from "../core/ledger/list";
+import { listThreadTurns, listThreads, latestClaims } from "../core/ledger/list";
+import { publicRow, toRow } from "../core/orchestrator/rows";
 import type { Clock } from "../core/time/clock";
 import type { TurnInput } from "../core/orchestrator/turn";
 import { encodeEvent, type CortexEvent } from "../shared/events";
@@ -50,8 +50,20 @@ export async function createApp(env: Env, client: ClientMode, ctx?: AppContext):
   });
 
   app.get("/api/ledger", (req, res) => {
-    const thread = typeof req.query.thread === "string" ? req.query.thread : DEMO_THREAD;
-    res.json({ claims: ctx ? latestClaims(ctx.db, thread, 50) : [] });
+    const thread = typeof req.query.thread === "string" ? req.query.thread : "*";
+    if (!ctx) {
+      res.json({ claims: [] });
+      return;
+    }
+    const now = ctx.clock.now();
+    const claims = latestClaims(ctx.db, thread, 50)
+      .map((claim) => {
+        const row = publicRow(toRow(claim, "", now, env.USER_TIMEZONE));
+        const attention = (row.age ?? 0) >= 1 || row.zone === "red" || row.verdict === "unverifiable" || row.verdict === "gone";
+        return { ...row, attention };
+      })
+      .sort((a, b) => (b.age ?? 0) - (a.age ?? 0) || a.entity.localeCompare(b.entity));
+    res.json({ claims });
   });
 
   app.post("/api/chat", async (req, res) => {

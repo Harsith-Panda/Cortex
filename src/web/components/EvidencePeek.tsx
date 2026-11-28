@@ -33,7 +33,7 @@ function Quote({ quote, value }: { quote: string; value: string }) {
   return (
     <p className="peek-quote">
       {quote.slice(0, at)}
-      <mark>{quote.slice(at, at + value.length)}</mark>
+      <mark><span className="marker" aria-hidden="true" />{quote.slice(at, at + value.length)}</mark>
       {quote.slice(at + value.length)}
     </p>
   );

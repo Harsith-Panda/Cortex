@@ -1,0 +1,362 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { openLedger } from "../src/core/ledger/db";
+import { backfillMemory } from "../src/core/ledger/backfill";
+import { insertTurn } from "../src/core/ledger/recall";
+import { insertRecordedClaim } from "../src/core/freshness/store";
+import { memoryStats } from "../src/core/ledger/list";
+import { looksUnanswered, onTopic } from "../src/core/answer/quality";
+import { handleTurn } from "../src/core/orchestrator/turn";
+import { heuristicIntent } from "../src/core/router/intent";
+import { followupQuery } from "../src/core/router/followup";
+import { memoryAsk, statedFact, subjectText } from "../src/core/router/memory";
+import type { Clock } from "../src/core/time/clock";
+import type { FetchDeps } from "../src/search/fetch";
+import type { SearchClient, SearchResult } from "../src/search/tavily";
+import type { CortexEvent } from "../src/shared/events";
+
+const ZONE = "Asia/Kolkata";
+const START = "2026-11-28T00:15:00.000Z";
+const databases: Array<{ close: () => void }> = [];
+
+afterEach(() => {
+  for (const db of databases.splice(0)) db.close();
+});
+
+describe("intent: search by default, memory only on a memory cue", () => {
+  const cases: Array<[string, string]> = [
+    // plain subjects, with or without a question mark, are searches
+    ["CM of Tamil Nadu", "fresh"],
+    ["cm of tamil nadu", "fresh"],
+    ["Delhi weather", "fresh"],
+    ["iphone 17 price in india", "fresh"],
+    ["who is the PM of India", "fresh"],
+    ["Tell me about the Mars rover", "fresh"],
+    ["best CRM for a small team", "fresh"],
+    ["Why is the sky blue?", "fresh"],
+    ["Hey, what's the AQI of Delhi?", "fresh"],
+    ["summarize the latest news on OpenAI", "fresh"],
+    ["compare Neon and Supabase pricing", "fresh"],
+    ["Is it true that Bitcoin hit 100k?", "fresh"],
+    // memory questions, in many phrasings
+    ["What did I ask about Tamil Nadu?", "recall"],
+    ["Which state CM did I ask about earlier", "recall"],
+    ["What all did I ask today?", "recall"],
+    ["did I ask you about the weather", "recall"],
+    ["What was my last question?", "recall"],
+    ["remind me what we discussed", "recall"],
+    ["what did you tell me about Postgres hosting", "recall"],
+    ["list my previous questions", "recall"],
+    ["show me my history", "recall"],
+    ["do you remember what I asked yesterday", "recall"],
+    ["what do you remember about me", "recall"],
+    ["Have I asked about iPhone before?", "recall"],
+    // memory plus a check on whether it still holds
+    ["What did I ask about Tamil Nadu earlier? Is it still correct?", "recheck"],
+    ["Has the CRM pricing I asked about changed since?", "recheck"],
+    ["Is that still correct?", "recheck"],
+    ["has it changed since I asked?", "recheck"],
+    // continuations of the chat
+    ["and in Mumbai?", "followup"],
+    ["what about the price?", "followup"],
+    ["tell me more", "followup"],
+    ["Who is he?", "followup"],
+    // small talk and the agent
+    ["hello", "chat"],
+    ["thanks!", "chat"],
+    ["2 + 2", "chat"],
+    ["who are you", "meta"],
+    ["what can you do", "meta"],
+  ];
+  for (const [text, intent] of cases) {
+    it(`routes "${text}" to ${intent}`, () => {
+      const routed = heuristicIntent(text);
+      expect(routed.intent).toBe(intent);
+      expect(routed.confidence).toBeGreaterThanOrEqual(0.8);
+    });
+  }
+
+  it("takes the subject out of a memory question", () => {
+    expect(memoryAsk("Which state CM did I ask about earlier")).toEqual({ kind: "topic", terms: ["state", "cm"] });
+    expect(memoryAsk("What all did I ask today?")).toEqual({ kind: "list", terms: [] });
+    expect(memoryAsk("what do you remember about me")).toEqual({ kind: "summary" });
+    expect(memoryAsk("CM of Tamil Nadu")).toBeNull();
+    expect(memoryAsk("What did I ask on 3 November?", ["3 November"])).toEqual({ kind: "list", terms: [] });
+    expect(statedFact("Remember that my team has 20 people")).not.toBeNull();
+    expect(statedFact("what is the weather")).toBeNull();
+    expect(subjectText("Has Neon changed pricing since Monday?")).toBe("neon pricing");
+  });
+});
+
+describe("follow-ups", () => {
+  it("swaps the place or name instead of gluing two questions together", () => {
+    expect(followupQuery("Delhi weather", "and in Mumbai?")).toBe("Mumbai weather");
+    expect(followupQuery("CM of Tamil Nadu", "what about Karnataka?")).toBe("CM of Karnataka");
+    expect(followupQuery("weather in Chennai", "and in mumbai")).toBe("weather in mumbai");
+    expect(followupQuery("Who is the CM of Tamil Nadu?", "how about Kerala?")).toBe("Who is the CM of Kerala?");
+    // another attribute of the same thing: the two are joined by the caller
+    expect(followupQuery("Neon pricing", "what about the price?")).toBeNull();
+    expect(followupQuery("Delhi weather", "tell me more")).toBeNull();
+  });
+});
+
+describe("what memory keeps", () => {
+  it("keeps a refusal as a question but never as facts", () => {
+    expect(looksUnanswered("The excerpts you provided do not contain any mention of a state or its chief minister. [1]")).toBe(true);
+    expect(looksUnanswered("I don’t have any of the provided passages that mention Mumbai’s weather. [2]")).toBe(true);
+    expect(looksUnanswered("I can't determine which state from these passages.")).toBe(true);
+    expect(looksUnanswered("Joseph Vijay is the Chief Minister of Tamil Nadu. [1]")).toBe(false);
+    expect(looksUnanswered("No, Messi did not win. Argentina lost 2-1 [1].")).toBe(false);
+    const passages = [{ text: "Delhi AQI is 312, Very Poor." }, { text: "Apply now for open jobs at any time." }];
+    expect(onTopic("AQI of Delhi", passages)).toEqual([passages[0]]);
+  });
+
+  it("saves facts, supersedes them when the subject is asked again, and shows what changed", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    const first = await run(db, clock, "CM of Tamil Nadu", search("M. K. Stalin is the Chief Minister of Tamil Nadu."), speaker());
+    const firstLog = workLog(first);
+    expect(firstLog.memory).toMatchObject({ outcome: "answered", saved: 1, replaced: 0 });
+    expect(count(db, "claims WHERE superseded_by IS NULL")).toBe(1);
+
+    clock.advance(3_600_000);
+    // The same words again are a new search, not a memory lookup.
+    const again = await run(db, clock, "CM of Tamil Nadu", search("Joseph Vijay is the Chief Minister of Tamil Nadu."), speaker());
+    expect(intentOf(again)).toBe("fresh");
+    const text = doneText(again);
+    expect(text).toContain("You asked this before");
+    expect(text).toContain("differs");
+    expect(text).toContain("joseph vijay");
+    expect(workLog(again).memory).toMatchObject({ outcome: "answered", saved: 1, replaced: 1, unchanged: 0 });
+    expect(count(db, "claims WHERE superseded_by IS NULL")).toBe(1);
+    expect(count(db, "claims")).toBe(2);
+    const current = db.prepare("SELECT value FROM claims WHERE superseded_by IS NULL").get() as { value: string };
+    expect(current.value).toContain("Vijay");
+
+    clock.advance(60_000);
+    const same = await run(db, clock, "who is the cm of tamil nadu", search("Joseph Vijay is the Chief Minister of Tamil Nadu."), speaker());
+    expect(doneText(same)).toContain("replaces a name or figure");
+    expect(workLog(same).memory).toMatchObject({ replaced: 1, unchanged: 1 });
+  });
+
+  it("does not store a non-answer, and a later recall says there is no record", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    const refusal = async (role: string) => role === "speaker"
+      ? { ok: true as const, text: "The excerpts do not contain any mention of a chief minister. [1]" }
+      : { ok: false as const };
+    const events = await run(db, clock, "Which state CM", search("Apply for jobs at any time. Hiring now."), refusal);
+    expect(workLog(events).memory).toMatchObject({ outcome: "unanswered", saved: 0 });
+    expect(count(db, "claims")).toBe(0);
+
+    const search2 = search("unused");
+    const recall = await run(db, clock, "Which state CM did I ask about earlier", search2, speaker());
+    expect(search2.calls).toBe(0);
+    const miss = recall.find((event) => event.event === "no_record");
+    expect(miss && miss.event === "no_record" && miss.search).toBe("state cm");
+    expect(doneText(recall)).toContain("I don't have a record");
+  });
+});
+
+describe("old rows", () => {
+  it("tags recall turns and hides facts that were stored from a refusal", () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const at = new Date(START);
+    const turn = (role: "user" | "assistant", text: string, intent: "fresh" | "recall") =>
+      insertTurn(db, { threadId: "old", role, text, at, timeZone: ZONE, intent, seeded: false });
+    turn("user", "Which state CM", "fresh");
+    const reply = turn("assistant", "The excerpts do not contain any mention of a state. [1]", "fresh");
+    insertRecordedClaim(db, {
+      turnId: reply, entity: "indeed.com", attribute: "state", value: "Apply now", quote: "Apply now", sourceUrl: "https://indeed.com",
+      sourceDomain: "indeed.com", firstParty: false, observedAt: at, volatility: "stable", trustS: 1, shelfS: 1, evidenceHash: null, evidenceNorm: null,
+    });
+    turn("user", "What did I ask earlier", "recall");
+    expect(backfillMemory(db)).toEqual({ retagged: 1, discarded: 1 });
+    expect(memoryStats(db)).toMatchObject({ questions: 1, unanswered: 1, facts: 0 });
+    expect(backfillMemory(db)).toEqual({ retagged: 0, discarded: 0 });
+  });
+});
+
+describe("recall without searching", () => {
+  async function seeded() {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    await run(db, clock, "CM of Tamil Nadu", search("Joseph Vijay is the Chief Minister of Tamil Nadu."), speaker());
+    clock.advance(600_000);
+    await run(db, clock, "AQI of Delhi", search("Delhi AQI is 312, which is Very Poor."), speaker());
+    clock.advance(600_000);
+    return { db, clock };
+  }
+
+  it("finds a vaguely worded memory question and shows the answer given then", async () => {
+    const { db, clock } = await seeded();
+    const probe = search("unused");
+    const events = await run(db, clock, "Which state CM did I ask about earlier", probe, speaker());
+    expect(probe.calls).toBe(0);
+    expect(intentOf(events)).toBe("recall");
+    const text = doneText(events);
+    expect(text).toContain("CM of Tamil Nadu");
+    expect(text).toContain("Joseph Vijay");
+    expect(text).toContain("from memory, not re-checked");
+    expect(text).not.toContain("AQI");
+    expect(events.some((event) => event.event === "recheck_action")).toBe(true);
+    expect(workLog(events).memory).toMatchObject({ outcome: "recall", saved: 0 });
+  });
+
+  it("lists what was asked today, and does not list the memory questions themselves", async () => {
+    const { db, clock } = await seeded();
+    await run(db, clock, "What did I ask about Tamil Nadu?", search("unused"), speaker());
+    const probe = search("unused");
+    const events = await run(db, clock, "What all did I ask today?", probe, speaker());
+    expect(probe.calls).toBe(0);
+    const text = doneText(events);
+    expect(text).toContain("CM of Tamil Nadu");
+    expect(text).toContain("AQI of Delhi");
+    expect(text).not.toContain("What did I ask about Tamil Nadu");
+  });
+
+  it("says what it has saved when asked what it remembers", async () => {
+    const { db, clock } = await seeded();
+    const events = await run(db, clock, "What do you remember about me?", search("unused"), speaker());
+    const text = doneText(events);
+    expect(text).toContain("2 questions");
+    expect(text).toContain("2 answered");
+    expect(memoryStats(db).facts).toBe(2);
+    expect(text).toContain("2 facts");
+  });
+
+  it("offers a fresh lookup for a subject it never saw, with the subject as the search", async () => {
+    const { db, clock } = await seeded();
+    const events = await run(db, clock, "What did I ask about Mars?", search("unused"), speaker());
+    const miss = events.find((event) => event.event === "no_record");
+    expect(miss && miss.event === "no_record" && miss.search).toBe("mars");
+    expect(doneText(events)).toContain("Your most recent questions");
+  });
+
+  it("checks the last answer again when the user only says 'is that still correct?'", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    await run(db, clock, "AQI of Delhi", search("Delhi AQI is 312, which is Very Poor."), speaker(), "t1");
+    clock.advance(3_600_000);
+    clock.advance(60_000);
+    await run(db, clock, "and in Mumbai?", search("Mumbai AQI is 150, which is Poor."), speaker(), "t1");
+    clock.advance(3_600_000);
+    const probe = search("Mumbai AQI is 120, which is Moderate.");
+    const events = await run(db, clock, "Is that still correct?", probe, speaker(), "t1");
+    expect(probe.calls).toBeGreaterThanOrEqual(1);
+    expect(probe.queries[0]).toBe("aqi of mumbai");
+    expect(doneText(events)).toContain("You asked this before");
+    expect(doneText(events)).toContain("differs");
+  });
+
+  it("remembers what the user says to remember and recalls it", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    const stored = await run(db, clock, "Remember that my team has 20 people", search("unused"), speaker());
+    expect(doneText(stored)).toContain("Noted");
+    clock.advance(60_000);
+    const probe = search("unused");
+    const events = await run(db, clock, "What did I tell you about my team?", probe, speaker());
+    expect(probe.calls).toBe(0);
+    expect(doneText(events)).toContain("You told me");
+    expect(doneText(events)).toContain("20 people");
+  });
+
+  it("continues the previous question for a follow-up", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    await run(db, clock, "Weather in Chennai", search("Chennai weather is 31 degrees."), speaker(), "t2");
+    clock.advance(60_000);
+    const probe = search("Mumbai weather is 33 degrees.");
+    await run(db, clock, "and in Mumbai?", probe, speaker(), "t2");
+    expect(probe.queries[0]).toBe("weather in mumbai");
+    // a different place is a different subject: Chennai's facts stay current
+    expect(count(db, "claims WHERE superseded_by IS NULL")).toBe(2);
+  });
+});
+
+function search(snippet: string): SearchClient & { calls: number; queries: string[] } {
+  const state = {
+    calls: 0,
+    queries: [] as string[],
+    async search(query: { query: string }): Promise<SearchResult> {
+      state.calls += 1;
+      state.queries.push(query.query);
+      return {
+        ok: true,
+        cached: false,
+        creditsUsed: 1,
+        hits: [{ url: "https://www.thehindu.com/a", title: "thehindu.com", snippet, domain: "thehindu.com" }],
+      };
+    },
+  };
+  return state;
+}
+
+/** Quotes the first source sentence and cites it. A stand-in for the speaker model. */
+function speaker() {
+  return async (role: "router" | "reader" | "speaker", messages: Array<{ content: string }> = []) => {
+    if (role !== "speaker") return { ok: false as const };
+    const line = messages.at(-1)?.content.match(/\[1\] ([^\n]+)/)?.[1];
+    return line ? { ok: true as const, text: `${line} [1]` } : { ok: false as const };
+  };
+}
+
+function failingFetch(): FetchDeps {
+  return {
+    lookupHost: async () => ["1.1.1.1"],
+    fetchImpl: async () => new Response("no", { status: 403, headers: { "content-type": "text/html" } }),
+  };
+}
+
+function mutableClock(iso: string): Clock & { advance: (ms: number) => void } {
+  let time = Date.parse(iso);
+  return {
+    now: () => new Date(time),
+    advance(ms) {
+      time += ms;
+    },
+  };
+}
+
+async function run(
+  db: ReturnType<typeof openLedger>,
+  clock: Clock,
+  message: string,
+  client: SearchClient,
+  complete: (role: "router" | "reader" | "speaker", messages: Array<{ content: string }>) => Promise<{ ok: true; text: string } | { ok: false }>,
+  threadId = "memory",
+) {
+  const events: CortexEvent[] = [];
+  for await (const event of handleTurn(
+    { message, threadId, timeZone: ZONE },
+    { db, clock, search: client, fetchDeps: failingFetch(), complete: complete as never },
+  )) events.push(event);
+  return events;
+}
+
+function doneText(events: CortexEvent[]): string {
+  const done = events.find((event) => event.event === "done");
+  return done && done.event === "done" ? done.text : "";
+}
+
+function intentOf(events: CortexEvent[]): string {
+  const intent = events.find((event) => event.event === "intent");
+  return intent && intent.event === "intent" ? intent.intent : "";
+}
+
+function workLog(events: CortexEvent[]) {
+  const log = events.find((event) => event.event === "work_log");
+  if (!log || log.event !== "work_log") throw new Error("no work_log");
+  return log;
+}
+
+function count(db: ReturnType<typeof openLedger>, from: string): number {
+  return (db.prepare(`SELECT COUNT(*) AS n FROM ${from}`).get() as { n: number }).n;
+}

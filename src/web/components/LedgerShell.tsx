@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Activity, Library, Moon, PanelLeft, SquarePen, Sun } from "lucide-react";
 import { systemClock } from "../../core/time/clock";
 import { ledgerCaption } from "../lib/caption";
-import { fixtureReply } from "../lib/fixture";
+import { fixtureReply, type FixtureKind } from "../lib/fixture";
 import { gutterClock, presentReply } from "../lib/present";
 import { applyEvent, emptyReply, streamTurn, type Reply } from "../lib/stream";
+import { threadTitle } from "../lib/when";
+import { DebugHud } from "./DebugHud";
 import { Entry } from "./Entry";
+import { ShelfDrawer } from "./ShelfDrawer";
 import { Shuttlecock } from "./Shuttlecock";
+import { ThreadSheet, type ThreadItem } from "./ThreadSheet";
 
 const LINES = [
   "On Monday we shortlisted 5 CRM tools for a 20-person sales team. Has any of them changed pricing or shipped something big since?",
@@ -18,7 +23,16 @@ type Turn =
   | { kind: "user"; id: string; text: string; at: string }
   | { kind: "agent"; id: string; at: string; reply: Reply };
 
-const FIXTURE = new URLSearchParams(window.location.search).has("fixture");
+const PARAMS = new URLSearchParams(window.location.search);
+const FIXTURE = fixtureKind();
+const DEBUG = PARAMS.get("debug") === "1";
+
+function fixtureKind(): FixtureKind | null {
+  const value = PARAMS.get("fixture");
+  if (value == null) return null;
+  if (value === "degraded" || value === "norecord") return value;
+  return "ledger";
+}
 
 export function LedgerShell() {
   const [theme, setTheme] = useState<"paper" | "night">(() =>
@@ -26,10 +40,15 @@ export function LedgerShell() {
   );
   const [draft, setDraft] = useState("");
   const [caption, setCaption] = useState(() => ledgerCaption(systemClock(), timeZone()));
-  const [turns, setTurns] = useState<Turn[]>(() => FIXTURE ? fixtureTurns() : []);
+  const [turns, setTurns] = useState<Turn[]>(() => FIXTURE ? fixtureTurns(FIXTURE) : []);
   const [busy, setBusy] = useState(false);
-  const threadId = useRef(crypto.randomUUID());
+  const [serving, setServing] = useState(false);
+  const [panel, setPanel] = useState<"threads" | "shelf" | "hud" | null>(DEBUG ? "hud" : null);
+  const [threads, setThreads] = useState<ThreadItem[]>([]);
+  const [mode, setMode] = useState("");
+  const threadId = useRef<string>(crypto.randomUUID());
   const abort = useRef<AbortController | null>(null);
+  const askRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "night");
@@ -41,13 +60,45 @@ export function LedgerShell() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    void fetch("/api/health").then((response) => response.json()).then((body: { mode?: string }) => setMode(body.mode ?? "")).catch(() => setMode(""));
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      if (event.key === ".") {
+        event.preventDefault();
+        setPanel((current) => current === "hud" ? null : "hud");
+      }
+      if (event.key === "/") {
+        event.preventDefault();
+        setPanel((current) => current === "shelf" ? null : "shelf");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   async function ask(text: string) {
     const message = text.trim();
     if (!message || busy) return;
     const at = new Date().toISOString();
     const agentId = crypto.randomUUID();
-    setDraft("");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) setDraft("");
+    else {
+      setServing(true);
+      window.setTimeout(() => {
+        setDraft("");
+        setServing(false);
+      }, 200);
+    }
     setBusy(true);
+    setThreads((current) => current.some((item) => item.threadId === threadId.current) ? current : [
+      { threadId: threadId.current, title: threadTitle(message), updated: at, seeded: false },
+      ...current,
+    ]);
     setTurns((current) => [
       ...current,
       { kind: "user", id: crypto.randomUUID(), text: message, at },
@@ -57,7 +108,7 @@ export function LedgerShell() {
       setTurns((current) => current.map((turn) => turn.kind === "agent" && turn.id === agentId ? { ...turn, reply } : turn));
     };
     if (FIXTURE) {
-      write(fixtureReply());
+      write(fixtureReply(FIXTURE));
       setBusy(false);
       return;
     }
@@ -83,6 +134,56 @@ export function LedgerShell() {
     }
   }
 
+  function newChat() {
+    abort.current?.abort();
+    setTurns([]);
+    setDraft("");
+    setBusy(false);
+    threadId.current = crypto.randomUUID();
+    setPanel(null);
+    askRef.current?.focus();
+  }
+
+  async function openThread(id: string) {
+    threadId.current = id;
+    setPanel(null);
+    try {
+      const body = await fetch(`/api/threads/${id}`).then((response) => response.json()) as {
+        turns?: Array<{ id: number; role: string; text: string; utcTs: string }>;
+      };
+      setTurns((body.turns ?? []).map((turn) => {
+        if (turn.role === "user") return { kind: "user" as const, id: String(turn.id), text: turn.text, at: turn.utcTs };
+        const reply = applyEvent(applyEvent(emptyReply(), { event: "token", text: turn.text }), { event: "done", text: turn.text, shape: "plain" });
+        return { kind: "agent" as const, id: String(turn.id), at: turn.utcTs, reply };
+      }));
+    } catch {
+      setTurns([]);
+    }
+  }
+
+  function onTheme(event: MouseEvent<HTMLButtonElement>) {
+    const next = theme === "paper" ? "night" : "paper";
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const apply = () => setTheme(next);
+    if (reduced || typeof document.startViewTransition !== "function") {
+      apply();
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transition = document.startViewTransition(() => {
+      flushSync(apply);
+    });
+    void transition.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 350, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", pseudoElement: "::view-transition-new(root)" },
+      );
+    });
+  }
+
   return (
     <div className="ledger">
       <div className="ledger-grain" aria-hidden="true" />
@@ -95,88 +196,97 @@ export function LedgerShell() {
           <p>answers with a shelf life</p>
         </div>
         <nav className="ledger-tools" aria-label="Ledger tools">
-          <ToolButton label="Threads" icon={<PanelLeft />} />
-          <ToolButton label="Shelf" icon={<Library />} />
-          <ToolButton label="HUD" icon={<Activity />} />
-          <ToolButton label="New chat" icon={<SquarePen />} onClick={() => { abort.current?.abort(); setTurns([]); setDraft(""); setBusy(false); threadId.current = crypto.randomUUID(); }} />
+          <ToolButton label="Threads" icon={<PanelLeft />} pressed={panel === "threads"} onClick={() => setPanel((current) => current === "threads" ? null : "threads")} />
+          <ToolButton label="Shelf" icon={<Library />} pressed={panel === "shelf"} onClick={() => setPanel((current) => current === "shelf" ? null : "shelf")} />
+          <ToolButton label="HUD" icon={<Activity />} pressed={panel === "hud"} onClick={() => setPanel((current) => current === "hud" ? null : "hud")} />
+          {(panel === "hud" || turns.some((turn) => turn.kind === "agent" && turn.reply.notices.length > 0)) && mode ? <p className="mode-pill">{mode}</p> : null}
+          <ToolButton label="New chat" icon={<SquarePen />} onClick={newChat} />
           <ToolButton
             label={theme === "paper" ? "Night ledger" : "Paper"}
             icon={theme === "paper" ? <Moon /> : <Sun />}
-            onClick={() => setTheme((current) => (current === "paper" ? "night" : "paper"))}
+            onClick={onTheme}
           />
         </nav>
       </header>
       <div className="ledger-frame">
-        <div className="ledger-gutter" aria-hidden="true" />
-        <div className="ledger-column">
-          <div className="ledger-scroll">
-            {turns.length === 0 ? (
-              <main className="ledger-empty">
-                <div className="court-lines" aria-hidden="true" />
-                <h2>Every answer has a shelf life.</h2>
-                <p className="ledger-caption">{caption}</p>
-                <ol>
-                  {LINES.map((line, index) => (
-                    <li key={line}>
-                      <button type="button" onClick={() => setDraft(line)}>
-                        <span>{String(index + 1).padStart(2, "0")}</span>
-                        {line}
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-                <p className="ledger-note">Running on free models. The harness does the heavy lifting.</p>
-              </main>
-            ) : (
-              <div className="thread">
-                {turns.map((turn) => turn.kind === "user" ? <UserLine key={turn.id} turn={turn} /> : (
-                  <Entry
-                    key={turn.id}
-                    view={presentReply(turn.reply, turn.at, timeZone())}
-                    onRecheck={(question) => void ask(question)}
-                  />
+        <div className="ledger-scroll">
+          {turns.length === 0 ? (
+            <main className="ledger-empty">
+              <h2>Every answer has a shelf life.</h2>
+              <p className="ledger-caption">{caption}</p>
+              <ol>
+                {LINES.map((line, index) => (
+                  <li key={line}>
+                    <button type="button" onClick={() => setDraft(line)}>
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      {line}
+                    </button>
+                  </li>
                 ))}
-              </div>
-            )}
-          </div>
-          <form
-            className={`composer${busy ? " busy" : ""}`}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void ask(draft);
-            }}
-          >
-            <label className="sr-only" htmlFor="ask">Message</label>
-            <textarea
-              id="ask"
-              rows={2}
-              value={draft}
-              placeholder={busy ? "Checking…" : "Ask anything. I'll tell you how fresh the answer is."}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  void ask(draft);
-                }
-                if (event.key === "Escape") {
-                  abort.current?.abort();
-                  event.currentTarget.blur();
-                }
-              }}
-            />
-            <button type="submit" className={`shuttle${busy ? " hopping" : ""}`} aria-label="Send" disabled={busy}>
-              <Shuttlecock />
-            </button>
-          </form>
+              </ol>
+              <p className="ledger-note">Running on free models. The harness does the heavy lifting.</p>
+            </main>
+          ) : (
+            <div className="thread">
+              {turns.map((turn, index) => turn.kind === "user" ? <UserLine key={turn.id} turn={turn} /> : (
+                <Entry
+                  key={turn.id}
+                  view={presentReply(turn.reply, turn.at, timeZone())}
+                  question={previousQuestion(turns, index)}
+                  onRecheck={(next) => void ask(next)}
+                  onPickDate={() => {
+                    setDraft("What did I ask on ");
+                    setPanel(null);
+                    askRef.current?.focus();
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
+        <form
+          className={`composer${busy ? " busy" : ""}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void ask(draft);
+          }}
+        >
+          <label className="sr-only" htmlFor="ask">Message</label>
+          <textarea
+            ref={askRef}
+            id="ask"
+            rows={1}
+            value={draft}
+            placeholder={busy ? "Checking…" : "Ask anything. I'll tell you how fresh the answer is."}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void ask(draft);
+              }
+              if (event.key === "Escape") {
+                abort.current?.abort();
+                event.currentTarget.blur();
+              }
+            }}
+          />
+          <button type="submit" className={`shuttle${serving ? " serving" : ""}${busy ? " hopping" : ""}`} aria-label="Send" disabled={busy}>
+            <Shuttlecock />
+          </button>
+        </form>
       </div>
+      {panel === "threads" ? (
+        <ThreadSheet currentId={threadId.current} local={threads} onClose={() => setPanel(null)} onNew={newChat} onOpen={(id) => void openThread(id)} />
+      ) : null}
+      {panel === "shelf" ? <ShelfDrawer onClose={() => setPanel(null)} onRecheck={(next) => { setPanel(null); void ask(next); }} /> : null}
+      {panel === "hud" ? <DebugHud log={latestLog(turns)} onClose={() => setPanel(null)} /> : null}
     </div>
   );
 }
 
-function ToolButton({ label, icon, onClick }: { label: string; icon: ReactNode; onClick?: () => void }) {
+function ToolButton({ label, icon, onClick, pressed }: { label: string; icon: ReactNode; onClick?: (event: MouseEvent<HTMLButtonElement>) => void; pressed?: boolean }) {
   return (
-    <button type="button" className="tool" aria-label={label} onClick={onClick}>
+    <button type="button" className="tool" aria-label={label} aria-pressed={pressed} onClick={onClick}>
       {icon}
     </button>
   );
@@ -195,11 +305,28 @@ function UserLine({ turn }: { turn: { text: string; at: string } }) {
   );
 }
 
-function fixtureTurns(): Turn[] {
+function fixtureTurns(kind: FixtureKind): Turn[] {
+  const text = kind === "norecord" ? "What did I ask you on 1 January?" : "What does Supabase's Pro plan cost right now?";
   return [
-    { kind: "user", id: "u1", text: "What does Supabase's Pro plan cost right now?", at: "2026-11-28T03:50:00.000Z" },
-    { kind: "agent", id: "a1", at: "2026-11-28T03:50:00.000Z", reply: fixtureReply() },
+    { kind: "user", id: "u1", text, at: "2026-11-28T03:50:00.000Z" },
+    { kind: "agent", id: "a1", at: "2026-11-28T03:50:00.000Z", reply: fixtureReply(kind) },
   ];
+}
+
+function previousQuestion(turns: Turn[], index: number): string {
+  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+    const turn = turns[cursor];
+    if (turn?.kind === "user") return turn.text;
+  }
+  return "";
+}
+
+function latestLog(turns: Turn[]) {
+  for (let index = turns.length - 1; index >= 0; index -= 1) {
+    const turn = turns[index];
+    if (turn?.kind === "agent" && turn.reply.log) return turn.reply.log;
+  }
+  return null;
 }
 
 function timeZone(): string {

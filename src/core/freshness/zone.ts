@@ -4,7 +4,7 @@ import { WINDOWS } from "./volatility";
 export type Zone = "green" | "amber" | "red";
 export type FreshnessAction = "serve" | "serve_and_probe" | "probe_first";
 
-const RECHECK = /\b(?:changed|since)\b|\bstill\s+(?:correct|right)\b/i;
+const RECHECK = /\b(?:changed|since)\b|\bstill\s+(?:correct|right|true|valid|accurate)\b|\bup[- ]to[- ]date\b|\b(?:re-?check|double[- ]check)\b/i;
 const STAKES = /\b(?:sign|budget|contract|purchase|decide)\b|\bannual\s+plan\b/i;
 
 export function zoneAt(ageSeconds: number, trustS: number, shelfS: number): Zone {

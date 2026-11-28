@@ -27,7 +27,24 @@ export type WorkLog = {
   cacheHits: number;
   memoryNote?: string;
   elapsedMs?: number;
+  stages?: StageTimes;
 };
+
+export type StageTimes = {
+  ledgerMs: number;
+  probeMs: number;
+  searchMs: number;
+  readerMs: number;
+  speakerMs: number;
+};
+
+export function since(now: Date, start: number): number {
+  return Math.max(0, now.getTime() - start);
+}
+
+export function stampStage(log: WorkLog, key: keyof StageTimes, ms: number): void {
+  log.stages = { ledgerMs: 0, probeMs: 0, searchMs: 0, readerMs: 0, speakerMs: 0, ...log.stages, [key]: ms };
+}
 
 export function emptyWorkLog(): WorkLog {
   return { queries: [], resultsRead: 0, fetched: [], blocked: [], probes: [], dropped: 0, cacheHits: 0 };
@@ -80,6 +97,7 @@ export async function probeRows(rows: WorkingRow[], deps: TurnDeps): Promise<Wor
         row.value = result.verdict.newValue;
         row.quote = result.verdict.quote;
       }
+      if (result.verdict.verdict === "confirmed_live") row.ageS = 0;
       if (result.verdict.verdict === "unverifiable" || result.verdict.verdict === "gone") {
         row.note = [row.note, result.verdict.reason].filter(Boolean).join(" ");
       }
@@ -123,11 +141,20 @@ export async function researchGaps(
     return { ...query, query: clean.query, removed: clean.removed };
   });
   const removed = filtered.flatMap((query) => query.removed);
-  if (removed.length > 0) events.push({ event: "airlock", removed });
+  if (removed.length > 0) {
+    events.push({
+      event: "airlock",
+      removed,
+      query: filtered.map((query) => query.query).filter((query) => query.length > 0).join(" · "),
+      before: seeded.map((query) => query.query).join(" · "),
+    });
+  }
   const usable = filtered.filter((query) => query.query.length > 0);
   if (usable.length === 0) return { rows: [], events, notes, log, hits: [] };
 
+  const searchAt = deps.clock.now().getTime();
   const searched = await searchMany(deps.search, usable, routed.intent === "fresh" ? "fresh" : "recheck");
+  stampStage(log, "searchMs", since(deps.clock.now(), searchAt));
   log.queries = usable.map((query) => query.query);
   log.cacheHits = searched.filter((result) => result.ok && result.cached).length;
   if (searched.some((result) => !result.ok && result.reason === "credits")) {
@@ -156,6 +183,7 @@ export async function researchGaps(
     if (hit.snippet.trim().length > 0) pieces.push({ key: hit.url, hit, text: hit.snippet, kind: "snippet" });
   }
 
+  const readAt = deps.clock.now().getTime();
   const read = await readBatch({
     pieces: pieces.map((piece) => ({ key: piece.key, text: piece.text })),
     complete: async (messages) => {
@@ -164,6 +192,7 @@ export async function researchGaps(
     },
   });
   log.dropped += read.dropped;
+  stampStage(log, "readerMs", since(deps.clock.now(), readAt));
   if (read.failed) {
     notes.push("The reader model hit its free-tier limit, so I could not extract claims from the pages.");
     events.push({ event: "degraded", reason: "The reader model is busy or out of free quota. Answering from the search results directly." });

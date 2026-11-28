@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { INTENTS, type Intent } from "../ledger/recall";
-import { isLiveQuestion } from "../freshness/volatility";
 import { asksRecheck } from "../freshness/zone";
+import { memoryAsk } from "./memory";
 
 export const routerSchema = z
   .object({
@@ -26,32 +26,36 @@ export type RoutedIntent = {
   queries: string[];
 };
 
-const META = /\b(who are you|what can you do|how do you work|what is cortex)\b/i;
-const GREETING = /^(hi|hello|hey|thanks|thank you)\b/i;
+const META = /\b(who are you|what are you|what can you do|how do you work|what is cortex|are you (?:an? )?(?:ai|bot|chatgpt|gpt))\b/i;
+const GREETING = /^(hi|hello|hey|yo|thanks|thank you|thx|good (?:morning|evening|afternoon)|bye)\b[\s!.,?]*$/i;
 const REWRITE = /\b(rewrite|rephrase)\b/i;
-const EXPLAIN = /^(explain|define)\b/i;
 const MATH = /^\s*\d+\s*[+\-*/]\s*\d+\s*$/;
-const ASKED = /\b(what did i ask|i asked)\b/i;
-const FOLLOWUP = /^(what about|and the|and)\b/i;
-/** A plain question is a search. The router model is only for text that is none of the above. */
-const QUESTION = /^(who|what|when|where|why|how|which|is|are|was|were|do|does|did|can|could|will|should|tell me|show me|give me|find|list|compare|best|top|latest|recent|news)\b/i;
+/** "and in Mumbai?", "what about the price", "tell me more". These continue the previous question of the chat. */
+const FOLLOWUP = /^(?:and|also|what about|how about|what else|tell me more|more|go on|elaborate|expand|same (?:for|question)|compare (?:it|that|this|them)|what of)\b/i;
+const PRONOUN = /\b(?:its|that|this|they|them|those|these|he|him|she|her|there)\b/i;
 
-/** Code decides when it is sure. The model runs only below 0.8, and only to pick an enum. */
-export function heuristicIntent(text: string): RoutedIntent {
+/**
+ * Pure code. Search is the default: anything that is not clearly about the chat itself,
+ * small talk, or a continuation is a web question. The router model is not asked, because
+ * a model guess here once sent "CM of Tamil Nadu" to memory.
+ */
+export function heuristicIntent(text: string, datePhrases: string[] = []): RoutedIntent {
   const trimmed = text.trim();
   if (META.test(trimmed)) return { intent: "meta", confidence: 0.95, queries: [] };
-  if (ASKED.test(trimmed) && asksRecheck(trimmed)) return { intent: "recheck", confidence: 0.92, queries: [] };
-  if (ASKED.test(trimmed)) return { intent: "recall", confidence: 0.9, queries: [] };
+  const memory = memoryAsk(trimmed, datePhrases);
+  if (memory) {
+    if (memory.kind !== "summary" && asksRecheck(trimmed)) return { intent: "recheck", confidence: 0.92, queries: [] };
+    return { intent: "recall", confidence: 0.95, queries: [] };
+  }
   if (GREETING.test(trimmed) || REWRITE.test(trimmed) || MATH.test(trimmed)) {
     return { intent: "chat", confidence: 0.9, queries: [] };
   }
-  if (EXPLAIN.test(trimmed) || isLiveQuestion(trimmed)) {
-    return { intent: "fresh", confidence: 0.9, queries: [] };
-  }
   if (asksRecheck(trimmed) || /\bshortlisted\b/i.test(trimmed)) return { intent: "recheck", confidence: 0.9, queries: [] };
-  if (FOLLOWUP.test(trimmed) && trimmed.length < 80) return { intent: "followup", confidence: 0.85, queries: [] };
-  if (QUESTION.test(trimmed) || trimmed.includes("?")) return { intent: "fresh", confidence: 0.85, queries: [] };
-  return { intent: "fresh", confidence: 0.55, queries: [] };
+  const words = trimmed.split(/\s+/).length;
+  if ((FOLLOWUP.test(trimmed) && words <= 14) || (PRONOUN.test(trimmed) && words <= 6)) {
+    return { intent: "followup", confidence: 0.85, queries: [] };
+  }
+  return { intent: "fresh", confidence: 0.9, queries: [] };
 }
 
 export function parseMath(text: string): number | null {

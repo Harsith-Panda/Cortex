@@ -18,6 +18,8 @@ export type RecordedClaim = {
   evidenceHash: string | null;
   evidenceNorm: string | null;
   evidenceKind?: "page" | "snippet" | null;
+  /** Sorted topic words of the question that produced this claim. Newer claims with the same key replace it. */
+  topicKey?: string | null;
   etag?: string | null;
   lastModified?: string | null;
 };
@@ -27,8 +29,8 @@ export function insertRecordedClaim(db: DatabaseSync, claim: RecordedClaim): num
     .prepare(
       `INSERT INTO claims (
          turn_id, entity, attribute, value, quote, source_url, source_domain, first_party,
-         observed_at, volatility, trust_s, shelf_s, evidence_hash, evidence_norm, etag, last_modified, status, evidence_kind
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'recorded', ?)`,
+         observed_at, volatility, trust_s, shelf_s, evidence_hash, evidence_norm, etag, last_modified, status, evidence_kind, topic_key
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'recorded', ?, ?)`,
     )
     .run(
       claim.turnId,
@@ -48,6 +50,7 @@ export function insertRecordedClaim(db: DatabaseSync, claim: RecordedClaim): num
       claim.etag ?? null,
       claim.lastModified ?? null,
       claim.evidenceKind ?? null,
+      claim.topicKey ?? null,
     );
   return Number(result.lastInsertRowid);
 }

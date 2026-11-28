@@ -51,11 +51,17 @@ export type EntryView = {
   sources: SourceView[];
   recall: { when: string; question: string; provenance: string } | null;
   recheck: string | null;
-  probe: { label: string; counts: string } | null;
+  probe: { label: string; counts: string; ticks: Array<{ id: string; tone: string }>; done: boolean } | null;
+  airlock: Array<{ bar: boolean; text: string }>;
   work: { line: string; details: string[] } | null;
   notices: string[];
+  degraded: string | null;
+  noRecord: { for: string; looked: string; nearest: string; search?: string } | null;
+  demoLine: string | null;
   error: string | null;
 };
+
+export const DEMO_LINE = "Demo history: illustrative values, not captured from the page.";
 
 const STAMPS: Record<string, { text: string; tone: string; dashed: boolean }> = {
   confirmed_live: { text: "CONFIRMED", tone: "fresh", dashed: false },
@@ -76,12 +82,13 @@ export function presentReply(reply: Reply, at: string, timeZone: string): EntryV
   const clock = gutterClock(at, timeZone);
   const shape = reply.shape ?? "pending";
   const rows = reply.rows.map((row) => presentRow(row, timeZone));
-  const { lead, body } = splitLead(reply.text);
+  const { lead, body } = reply.noRecord ? { lead: "", body: "" } : splitLead(reply.text);
+  const demo = reply.rows.some((row) => row.seeded);
   return {
     time: clock.time,
     zone: clock.zone,
     mark: presentMark(reply),
-    demo: reply.rows.some((row) => row.seeded),
+    demo,
     lead,
     body,
     readings: reply.readings,
@@ -98,11 +105,23 @@ export function presentReply(reply: Reply, at: string, timeZone: string): EntryV
       }
       : null,
     recheck: reply.recheck,
-    probe: reply.done ? null : { label: reply.status, counts: probeCounts(reply.rows) },
+    probe: presentProbe(reply, rows),
+    airlock: reply.airlocks.flatMap((item) => redactionParts(item.before || item.query, item.removed)),
     work: reply.log ? presentWork(reply.log) : null,
     notices: reply.notices,
+    degraded: reply.notices.length > 0 ? degradedLine(reply.notices[reply.notices.length - 1] ?? "") : null,
+    noRecord: reply.noRecord,
+    demoLine: demo ? DEMO_LINE : null,
     error: reply.error,
   };
+}
+
+/** Narrative-model failures use the spec line. Other reasons stay as the one-line strip. */
+export function degradedLine(reason: string): string {
+  if (/model busy, showing verified|writing model is busy/i.test(reason)) {
+    return "Narrative model busy: showing verified facts now.";
+  }
+  return reason;
 }
 
 export function presentRow(row: CardRow, timeZone = "UTC"): RowView {
@@ -147,7 +166,8 @@ function presentMark(reply: Reply): EntryView["mark"] {
 
 function perLine(row: CardRow | undefined): string | null {
   if (!row) return null;
-  const parts = [row.note, row.asOf ? `as of ${row.asOf}` : ""].filter((part) => part && part.length > 0);
+  const note = row.note?.startsWith("Demo history") ? "" : row.note;
+  const parts = [note, row.asOf ? `as of ${row.asOf}` : ""].filter((part) => part && part.length > 0);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -162,6 +182,39 @@ function footer(reply: Reply, timeZone: string): string {
     `${memory} from memory`,
     missed > 0 ? `${missed} couldn't verify` : "",
   ].filter(Boolean).join(" · ");
+}
+
+function presentProbe(reply: Reply, rows: RowView[]): EntryView["probe"] {
+  const counts = probeCounts(reply.rows);
+  if (reply.done && !counts) return null;
+  return {
+    label: reply.done ? counts : reply.status,
+    counts: reply.done ? "" : counts,
+    ticks: reply.done ? [] : rows.map((row) => ({ id: row.id, tone: row.stamp?.tone ?? "" })),
+    done: reply.done,
+  };
+}
+
+/** Bars replace private terms. The term itself is not returned. */
+export function redactionParts(before: string, removed: string[]): Array<{ bar: boolean; text: string }> {
+  const terms = removed.map((term) => term.trim()).filter((term) => term.length > 0);
+  if (!before || terms.length === 0) return [];
+  const pattern = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "ig");
+  const parts: Array<{ bar: boolean; text: string }> = [];
+  let last = 0;
+  for (const match of before.matchAll(pattern)) {
+    const index = match.index ?? 0;
+    if (index > last) parts.push({ bar: false, text: before.slice(last, index) });
+    parts.push({ bar: true, text: "" });
+    last = index + match[0].length;
+  }
+  if (parts.length === 0) return [];
+  if (last < before.length) parts.push({ bar: false, text: before.slice(last) });
+  return parts;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function probeCounts(rows: CardRow[]): string {
@@ -240,17 +293,31 @@ export function presentWork(log: WorkLogItem): { line: string; details: string[]
   const blocked = log.blocked.length > 0
     ? `blocked ${log.blocked.length} (${log.blocked.map((item) => item.reason).join(", ")})`
     : "blocked 0";
-  const line = log.memoryNote && log.queries.length === 0
+  const saved = memoryLine(log).replace(/^Memory · /, "memory: ");
+  const base = log.memoryNote && log.queries.length === 0
     ? log.memoryNote
     : `Searched ${log.queries.length} · read ${log.resultsRead} · fetched ${log.fetched.length}, ${blocked} · probed ${log.probes.length} · dropped ${log.dropped}`;
+  const line = saved ? `${base} · ${saved}` : base;
   const details = [
     ...log.queries.map((query) => `Query · ${query}`),
     ...log.fetched.map((item) => `Fetched · ${domainOf(item.url)}`),
     ...log.blocked.map((item) => `Blocked · ${domainOf(item.url)} · ${item.reason}`),
     ...log.probes.map((probe) => `Probe · ${probe.entity} · ${probe.verdict}`),
     log.cacheHits > 0 ? `Cache hits · ${log.cacheHits}` : "",
+    memoryLine(log),
   ].filter(Boolean);
   return { line, details };
+}
+
+/** "Memory · saved 3 facts, replaced 2 older". Empty when the turn did not touch stored facts. */
+export function memoryLine(log: WorkLogItem): string {
+  const memory = log.memory;
+  if (!memory) return "";
+  if (memory.outcome === "unanswered") return "Memory · question kept, no facts saved (no source answered it)";
+  if (memory.outcome !== "answered") return "";
+  const facts = `${memory.saved} ${memory.saved === 1 ? "fact" : "facts"}`;
+  const older = memory.replaced > 0 ? `, replaced ${memory.replaced} older (${memory.unchanged} unchanged)` : "";
+  return memory.saved > 0 ? `Memory · saved ${facts}${older}` : "Memory · question kept, no new facts";
 }
 
 function splitLead(text: string): { lead: string; body: string } {

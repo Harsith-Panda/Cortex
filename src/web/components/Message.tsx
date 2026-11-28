@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Markdown } from "../lib/markdown";
-import { presentSource } from "../lib/present";
+import { memoryLine, presentSource } from "../lib/present";
 import type { Reply } from "../lib/stream";
 import { Sources } from "./Sources";
 
@@ -103,6 +103,7 @@ function WorkLine({ log }: { log: NonNullable<Reply["log"]> }) {
     log.blocked.length > 0 ? `${log.blocked.length} blocked or too big` : "",
     log.cacheHits > 0 ? "cached search" : "",
     log.memoryNote ?? "",
+    memoryLine(log).replace(/^Memory · /, "memory: "),
     log.elapsedMs ? `${(log.elapsedMs / 1000).toFixed(1)}s` : "",
   ].filter(Boolean);
   if (parts.length === 0) return null;

@@ -1,5 +1,6 @@
 import type { CardRow, CortexEvent } from "../../shared/events";
 import { nearestUserTurns } from "../ledger/list";
+import { describeMiss } from "./norecord";
 import { parseMath } from "../router/intent";
 import { speak, templateSummary, type SpeakerRow } from "../speaker/speak";
 import type { TimeWindow } from "../time/resolve";
@@ -37,6 +38,10 @@ export async function narrate(
     const text = dated
       ? `${looked || "I looked through the ledger."} I don't have a record for that day.${nearestText} I can look it up fresh. ${notes.join(" ")}`.trim()
       : `${notes.join(" ")} I looked, and nothing usable came back.`.trim();
+    if (dated) {
+      const miss = describeMiss(windows, nearest);
+      events.push({ event: "no_record", ...miss });
+    }
     events.push({ event: "token", text });
     return { text, events };
   }
@@ -134,7 +139,7 @@ export async function* chatTurn(
   const text = spoken.degraded ? fallback : spoken.text;
   if (spoken.degraded) yield { event: "degraded", reason: BUSY };
   yield { event: "token", text };
-  persistTurn(input, deps, intent, input.message, text, [], now);
+  persistTurn(input, deps, intent, input.message, text, [], now, { outcome: "chat" });
   yield { event: "done", text, shape: "plain", checkedAt: now.toISOString() };
 }
 

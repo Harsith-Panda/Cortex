@@ -4,6 +4,7 @@ import { handleTurn } from "../core/orchestrator/turn";
 import { READER_JSON_SCHEMA, readerEnvelopeSchema } from "../core/reader/schema";
 import { ROUTER_JSON_SCHEMA, routerSchema } from "../core/router/intent";
 import { systemClock } from "../core/time/clock";
+import { backfillMemory } from "../core/ledger/backfill";
 import { openLedger } from "../core/ledger/db";
 import { Limiter } from "../llm/limiter";
 import { missingModelIds } from "../llm/models";
@@ -24,6 +25,7 @@ const env = loadEnv();
 const clock = systemClock();
 if (env.DB_PATH !== ":memory:") mkdirSync(path.dirname(env.DB_PATH), { recursive: true });
 const db = openLedger(env.DB_PATH);
+backfillMemory(db);
 if (env.CORTEX_SEED === "1") seedDemo(db, clock, env.USER_TIMEZONE);
 
 const limiter = new Limiter();

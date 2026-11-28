@@ -34,7 +34,7 @@ describe("ledger schema", () => {
         "schema_migrations",
       ]),
     );
-    expect(schemaVersion(db)).toBe(2);
+    expect(schemaVersion(db)).toBe(4);
     db.close();
   });
 
@@ -55,7 +55,7 @@ describe("ledger schema", () => {
     first.close();
 
     const second = openLedger(file);
-    expect(schemaVersion(second)).toBe(2);
+    expect(schemaVersion(second)).toBe(4);
     expect(recallTurns(second, { topic: "Postgres" })).toHaveLength(1);
     second.close();
   });

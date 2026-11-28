@@ -59,7 +59,7 @@ describe("replay cases 22-32", () => {
     const done = doneText(again);
     expect(done).toContain("280");
     expect(done).toContain("You asked this before");
-    expect(done).toMatch(/figures differ/i);
+    expect(done).toMatch(/name or figure differs/i);
     expect(done).toContain("Then: 312");
     const log = again.find((event) => event.event === "work_log");
     expect(log && log.event === "work_log" && log.memoryNote).toContain("You asked this before");
@@ -121,10 +121,21 @@ describe("replay cases 22-32", () => {
       threadId: "chat-a",
       role: "user",
       text: "Who is the current CM of Tamil Nadu?",
-      at: new Date(START),
+      at: new Date(new Date(START).getTime() - 3_600_000),
       timeZone: ZONE,
       intent: "fresh",
       seeded: false,
+      outcome: "answered",
+    });
+    insertTurn(db, {
+      threadId: "chat-a",
+      role: "assistant",
+      text: "Stalin is the Chief Minister of Tamil Nadu. [1]",
+      at: new Date(new Date(START).getTime() - 3_600_000),
+      timeZone: ZONE,
+      intent: "fresh",
+      seeded: false,
+      outcome: "answered",
     });
     const search = scripted([{
       url: "https://www.thehindu.com/news/tamil-nadu",
@@ -140,7 +151,7 @@ describe("replay cases 22-32", () => {
       "recall-check",
     );
     expect(search.calls).toBeGreaterThanOrEqual(1);
-    expect(doneText(events).toLowerCase()).toMatch(/unchanged|changed|per thehindu.com/);
+    expect(doneText(events).toLowerCase()).toMatch(/you asked this before.*replaces a name or figure/s);
   });
 
   it("26 keeps seeded rows out of unrelated fresh questions", async () => {
@@ -347,7 +358,7 @@ describe("replay cases 22-32", () => {
     const done = doneText(events);
     expect(done).toContain("280");
     expect(done).toContain("You asked this before");
-    expect(done).toMatch(/figures differ/i);
+    expect(done).toMatch(/name or figure differs/i);
     expect(done).toContain("Then: 312");
     expect(done).not.toMatch(/confirmed|unchanged/i);
   });

@@ -3,7 +3,13 @@ import { applyEvent, emptyReply, type Reply } from "./stream";
 
 /** A finished ledger turn, used to build the table before the live stream is attached. */
 export const FIXTURE_EVENTS: CortexEvent[] = [
-  { event: "status", text: "Checking the stored pages" },
+  { event: "status", text: "Checking 3 pages" },
+  {
+    event: "airlock",
+    removed: ["acme-internal"],
+    query: "supabase pro plan pricing",
+    before: "supabase pro plan acme-internal pricing",
+  },
   { event: "time_reading", phrase: "right now", reading: "Reading \"right now\" as Sat 28 Nov, 09:20." },
   { event: "intent", intent: "recheck", confidence: 0.9 },
   {
@@ -117,6 +123,22 @@ export const FIXTURE_EVENTS: CortexEvent[] = [
   { event: "done", text: "One price changed. Pro starts at $25/month.", shape: "ledger", checkedAt: "2026-11-28T03:50:00.000Z" },
 ];
 
-export function fixtureReply(): Reply {
-  return FIXTURE_EVENTS.reduce(applyEvent, emptyReply());
+export type FixtureKind = "ledger" | "degraded" | "norecord";
+
+const DEGRADED_EVENTS: CortexEvent[] = [
+  { event: "degraded", reason: "The writing model is busy or out of free quota, so these are the sources' own words." },
+  { event: "token", text: "Pro starts at $25/month." },
+  { event: "done", text: "Pro starts at $25/month.", shape: "plain", checkedAt: "2026-11-28T03:50:00.000Z" },
+];
+
+const NO_RECORD_EVENTS: CortexEvent[] = [
+  { event: "time_reading", phrase: "1 January", reading: "Reading \"1 January\" as Thu 1 Jan." },
+  { event: "no_record", for: "Thu 1 Jan", looked: "1 Jan", nearest: "Fri 27 Nov" },
+  { event: "token", text: "I don't have a record for that day. Nearest: 2026-11-27." },
+  { event: "done", text: "I don't have a record for that day.", shape: "recall", checkedAt: "2026-11-28T03:50:00.000Z" },
+];
+
+export function fixtureReply(kind: FixtureKind = "ledger"): Reply {
+  const events = kind === "degraded" ? DEGRADED_EVENTS : kind === "norecord" ? NO_RECORD_EVENTS : FIXTURE_EVENTS;
+  return events.reduce(applyEvent, emptyReply());
 }

@@ -10,10 +10,14 @@ export function Citations({ sources }: { sources: SourceView[] }) {
         <li key={source.id}>
           {source.peek ? (
             <EvidencePeek peek={source.peek}>
-              <span className="cite-n">{source.n}</span> {source.line}
+              <span className="cite-n">[{source.n}]</span>
+              <span>{source.line}</span>
             </EvidencePeek>
           ) : (
-            <span><span className="cite-n">{source.n}</span> {source.line}</span>
+            <span className="cite-static">
+              <span className="cite-n">[{source.n}]</span>
+              <span>{source.line}</span>
+            </span>
           )}
         </li>
       ))}

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
-import { toFtsMatch, type Intent } from "./recall";
+import { isMemoryQuestion } from "../router/memory";
+import { SAME_SUBJECT, keyOverlap, toFtsMatch, topicKey, type Intent, type Outcome } from "./recall";
 
 export type ListedTurn = {
   id: number;
@@ -11,6 +12,11 @@ export type ListedTurn = {
   localDate: string;
   intent: Intent | null;
   seeded: boolean;
+  outcome: Outcome | null;
+  provenance: "recorded" | "user";
+  topicKey: string | null;
+  /** The standalone question this turn was answered as, when it differs from what the user typed. */
+  resolved: string | null;
 };
 
 export type ListedClaim = {
@@ -35,6 +41,8 @@ export type ListedClaim = {
   status: string;
   seeded: boolean;
   evidenceKind: string | null;
+  /** Id of the newer claim that replaced this one, or null when this is the current record. */
+  supersededBy: number | null;
 };
 
 export type ThreadSummary = {
@@ -54,13 +62,20 @@ type TurnRow = {
   local_date: string;
   intent: Intent | null;
   seeded: number;
+  outcome: Outcome | null;
+  provenance: string | null;
+  topic_key: string | null;
+  resolved: string | null;
 };
 
 export function listThreads(db: DatabaseSync): ThreadSummary[] {
   const rows = db
     .prepare(
       `SELECT thread_id, MAX(utc_ts) AS updated, MAX(seeded) AS seeded,
-              (SELECT text FROM turns t2 WHERE t2.thread_id = turns.thread_id ORDER BY utc_ts DESC LIMIT 1) AS text
+              COALESCE(
+                (SELECT text FROM turns t2 WHERE t2.thread_id = turns.thread_id AND t2.role = 'user' ORDER BY t2.utc_ts ASC LIMIT 1),
+                ''
+              ) AS text
        FROM turns GROUP BY thread_id ORDER BY updated DESC`,
     )
     .all() as Array<{ thread_id: string; updated: string; seeded: number; text: string }>;
@@ -101,7 +116,7 @@ export function claimsBetween(db: DatabaseSync, startDate: string, endDate: stri
     .prepare(
       `SELECT claims.*, turns.seeded AS turn_seeded, turns.thread_id
        FROM claims JOIN turns ON turns.id = claims.turn_id
-       WHERE turns.local_date >= ? AND turns.local_date <= ?
+       WHERE turns.local_date >= ? AND turns.local_date <= ? AND claims.superseded_by IS NULL
        ORDER BY claims.observed_at ASC`,
     )
     .all(startDate, endDate) as ClaimRow[];
@@ -124,7 +139,7 @@ export function claimsMatching(db: DatabaseSync, topic: string, limit = 8): List
       `SELECT claims.*, turns.seeded AS turn_seeded, turns.thread_id
        FROM claims JOIN claims_fts ON claims_fts.rowid = claims.id
        JOIN turns ON turns.id = claims.turn_id
-       WHERE claims_fts MATCH ?
+       WHERE claims_fts MATCH ? AND claims.superseded_by IS NULL
        ORDER BY bm25(claims_fts)
        LIMIT ?`,
     )
@@ -144,7 +159,7 @@ export function claimsInRange(db: DatabaseSync, threadId: string, startDate: str
     .prepare(
       `SELECT claims.*, turns.seeded AS turn_seeded, turns.thread_id
        FROM claims JOIN turns ON turns.id = claims.turn_id
-       WHERE turns.thread_id = ? AND turns.local_date >= ? AND turns.local_date <= ?
+       WHERE turns.thread_id = ? AND turns.local_date >= ? AND turns.local_date <= ? AND claims.superseded_by IS NULL
        ORDER BY claims.observed_at ASC`,
     )
     .all(threadId, startDate, endDate) as ClaimRow[];
@@ -152,14 +167,15 @@ export function claimsInRange(db: DatabaseSync, threadId: string, startDate: str
 }
 
 export function latestClaims(db: DatabaseSync, threadId: string, limit = 8): ListedClaim[] {
+  const all = threadId === "*";
   const rows = db
     .prepare(
       `SELECT claims.*, turns.seeded AS turn_seeded, turns.thread_id
        FROM claims JOIN turns ON turns.id = claims.turn_id
-       WHERE turns.thread_id = ?
+       WHERE claims.superseded_by IS NULL ${all ? "" : "AND turns.thread_id = ?"}
        ORDER BY claims.observed_at DESC LIMIT ?`,
     )
-    .all(threadId, limit) as ClaimRow[];
+    .all(...(all ? [limit] : [threadId, limit])) as ClaimRow[];
   return rows.map(mapClaim);
 }
 
@@ -227,6 +243,10 @@ function mapTurn(row: TurnRow): ListedTurn {
     localDate: row.local_date,
     intent: row.intent,
     seeded: row.seeded === 1,
+    outcome: row.outcome ?? null,
+    provenance: row.provenance === "user" ? "user" : "recorded",
+    topicKey: row.topic_key ?? null,
+    resolved: row.resolved ?? null,
   };
 }
 
@@ -252,6 +272,7 @@ type ClaimRow = {
   status: string;
   turn_seeded: number;
   evidence_kind: string | null;
+  superseded_by: number | null;
 };
 
 function mapClaim(row: ClaimRow): ListedClaim {
@@ -277,6 +298,98 @@ function mapClaim(row: ClaimRow): ListedClaim {
     status: row.status,
     seeded: row.turn_seeded === 1,
     evidenceKind: row.evidence_kind ?? null,
+    supersededBy: row.superseded_by ?? null,
   };
 }
 
+
+/** A user turn that memory may talk about: a real question or a stated fact, never a memory question or small talk. */
+function isRememberable(turn: ListedTurn): boolean {
+  if (turn.role !== "user") return false;
+  if (turn.intent === "recall" || turn.intent === "chat" || turn.intent === "meta") return false;
+  if (turn.outcome === "recall" || turn.outcome === "chat") return false;
+  return !isMemoryQuestion(turn.text);
+}
+
+/** Newest first. `answered` keeps only turns that produced a sourced answer (or legacy rows with no outcome). */
+export function rememberedQuestions(
+  db: DatabaseSync,
+  options: { startDate?: string; endDate?: string; answeredOnly?: boolean; limit?: number } = {},
+): ListedTurn[] {
+  const where = ["role = 'user'"];
+  const params: Array<string | number> = [];
+  if (options.startDate) {
+    where.push("local_date >= ?");
+    params.push(options.startDate);
+  }
+  if (options.endDate) {
+    where.push("local_date <= ?");
+    params.push(options.endDate);
+  }
+  const rows = db.prepare(`SELECT * FROM turns WHERE ${where.join(" AND ")} ORDER BY utc_ts DESC, id DESC`).all(...params) as TurnRow[];
+  return rows
+    .map(mapTurn)
+    .filter(isRememberable)
+    .filter((turn) => !options.answeredOnly || turn.provenance === "user" || turn.outcome === "answered" || turn.outcome === null)
+    .slice(0, options.limit ?? 50);
+}
+
+/** The newest question of this chat that got an answer. "Is that still true?" points at it. */
+export function lastAnsweredTurn(db: DatabaseSync, threadId: string): ListedTurn | null {
+  const rows = db.prepare("SELECT * FROM turns WHERE thread_id = ? AND role = 'user' ORDER BY id DESC LIMIT 40").all(threadId) as TurnRow[];
+  // Unanswered turns (refusals, empty pages) are skipped: "is that still correct?" must point at a real answer.
+  return rows
+    .map(mapTurn)
+    .filter(isRememberable)
+    .find((turn) => turn.provenance === "user" || turn.outcome === "answered" || (turn.outcome === null && turn.intent !== "followup")) ?? null;
+}
+
+/** The subject words of a stored question: its topic key, or the key of its text for rows written before keys existed. */
+export function turnKey(turn: ListedTurn): string {
+  return turn.topicKey ?? topicKey(turn.resolved ?? turn.text);
+}
+
+/** What to search when this question is asked again. */
+export function askText(turn: ListedTurn): string {
+  return turn.resolved ?? turn.text;
+}
+
+/** Earlier askings of the same subject, oldest first. A scan over remembered questions: the table is small. */
+export function topicHistory(db: DatabaseSync, text: string, beforeId = Number.MAX_SAFE_INTEGER): ListedTurn[] {
+  const key = topicKey(text);
+  if (!key) return [];
+  return rememberedQuestions(db, { answeredOnly: true, limit: 500 })
+    .filter((turn) => turn.id < beforeId)
+    .filter((turn) => keyOverlap(key, turnKey(turn)) >= SAME_SUBJECT)
+    .sort((a, b) => Date.parse(a.utcTs) - Date.parse(b.utcTs));
+}
+
+export type MemoryStats = {
+  questions: number;
+  answered: number;
+  unanswered: number;
+  chats: number;
+  facts: number;
+  replaced: number;
+  seededTurns: number;
+  latest: ListedTurn | null;
+};
+
+/** Counts for "what do you remember?". Everything here is read from the database, nothing is estimated. */
+export function memoryStats(db: DatabaseSync): MemoryStats {
+  const turns = (db.prepare("SELECT * FROM turns WHERE role = 'user' ORDER BY utc_ts DESC, id DESC").all() as TurnRow[]).map(mapTurn);
+  const real = turns.filter(isRememberable);
+  const fact = db.prepare("SELECT COUNT(*) AS n FROM claims WHERE superseded_by IS NULL").get() as { n: number };
+  const old = db.prepare("SELECT COUNT(*) AS n FROM claims WHERE superseded_by IS NOT NULL").get() as { n: number };
+  const threads = db.prepare("SELECT COUNT(DISTINCT thread_id) AS n FROM turns").get() as { n: number };
+  return {
+    questions: real.length,
+    answered: real.filter((turn) => turn.outcome === "answered" || turn.outcome === null).length,
+    unanswered: real.filter((turn) => turn.outcome === "unanswered").length,
+    chats: threads.n,
+    facts: fact.n,
+    replaced: old.n,
+    seededTurns: real.filter((turn) => turn.seeded).length,
+    latest: real[0] ?? null,
+  };
+}

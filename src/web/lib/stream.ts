@@ -10,6 +10,7 @@ export type Reply = {
   rows: CardRow[];
   sources: SourceItem[];
   notices: string[];
+  airlocks: Array<{ removed: string[]; query: string; before: string }>;
   log: WorkLogItem | null;
   recall: RecallItem | null;
   recheck: string | null;
@@ -18,6 +19,7 @@ export type Reply = {
   checkedAt: string | null;
   done: boolean;
   error: string | null;
+  noRecord: { for: string; looked: string; nearest: string; search?: string } | null;
 };
 
 export const emptyReply = (): Reply => ({
@@ -26,6 +28,7 @@ export const emptyReply = (): Reply => ({
   rows: [],
   sources: [],
   notices: [],
+  airlocks: [],
   log: null,
   recall: null,
   recheck: null,
@@ -34,6 +37,7 @@ export const emptyReply = (): Reply => ({
   checkedAt: null,
   done: false,
   error: null,
+  noRecord: null,
 });
 
 /** One SSE block to one event. Anything that does not parse is ignored, never rendered. */
@@ -67,8 +71,17 @@ export function applyEvent(reply: Reply, event: CortexEvent): Reply {
       return { ...reply, sources: event.sources };
     case "degraded":
       return { ...reply, notices: [...reply.notices, event.reason] };
+    case "no_record":
+      return { ...reply, noRecord: { for: event.for, looked: event.looked, nearest: event.nearest, search: event.search } };
     case "airlock":
-      return { ...reply, notices: [...reply.notices, `Removed from the search: ${event.removed.join(", ")}`] };
+      return {
+        ...reply,
+        airlocks: event.removed.length === 0 ? reply.airlocks : [...reply.airlocks, {
+          removed: event.removed,
+          query: event.query ?? "",
+          before: event.before ?? event.query ?? "",
+        }],
+      };
     case "work_log":
       return { ...reply, log: event };
     case "recall_entry":

@@ -5,7 +5,7 @@ import { insertTurn } from "../src/core/ledger/recall";
 import { locateEvidence } from "../src/core/freshness/region";
 import { insertRecordedClaim } from "../src/core/freshness/store";
 import { WINDOWS } from "../src/core/freshness/volatility";
-import { handleTurn } from "../src/core/orchestrator/turn";
+import { forcedFresh, handleTurn } from "../src/core/orchestrator/turn";
 import { heuristicIntent, parseMath } from "../src/core/router/intent";
 import { numbersAreGrounded } from "../src/core/speaker/speak";
 import { fixedClock } from "../src/core/time/clock";
@@ -39,12 +39,14 @@ describe("intent heuristics", () => {
     expect(heuristicIntent(SAMPLES[2]).intent).toBe("recheck");
     for (const sample of SAMPLES) expect(heuristicIntent(sample).confidence).toBeGreaterThanOrEqual(0.8);
     expect(heuristicIntent("hello").intent).toBe("chat");
-    expect(heuristicIntent("bun production readiness").confidence).toBeLessThan(0.8);
+    expect(heuristicIntent("bun production readiness")).toMatchObject({ intent: "fresh", confidence: 0.9 });
     for (const question of ["is bun ready for production?", "AQI of Delhi", "who is the PM of India", "explain how DNS works"]) {
       expect(heuristicIntent(question)).toMatchObject({ intent: "fresh" });
       expect(heuristicIntent(question).confidence).toBeGreaterThanOrEqual(0.8);
     }
     expect(parseMath("2 + 2")).toBe(4);
+    expect(forcedFresh("Search fresh: What did I ask on 3 November?")).toBe("What did I ask on 3 November?");
+    expect(forcedFresh("What did I ask on 3 November?")).toBeNull();
   });
 });
 
@@ -128,6 +130,8 @@ describe("sample prompts in replay", () => {
     const text = missing.events.find((event) => event.event === "done");
     expect(text && text.event === "done" && text.text).toContain("don't have a record");
     expect(text && text.event === "done" && text.text).toContain("Nearest");
+    const miss = missing.events.find((event) => event.event === "no_record");
+    expect(miss && miss.event === "no_record" && miss.nearest.length).toBeGreaterThan(0);
 
     const fresh = await ask(db, "who won yesterday", search);
     expect(fresh.events.some((event) => event.event === "status" && event.text.includes("credits"))).toBe(true);

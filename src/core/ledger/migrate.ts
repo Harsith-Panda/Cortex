@@ -126,6 +126,23 @@ ALTER TABLE turns ADD COLUMN provenance TEXT NOT NULL DEFAULT 'recorded';
 ALTER TABLE claims ADD COLUMN evidence_kind TEXT;
 `;
 
+/**
+ * Memory that updates. `outcome` says what a turn produced (answered, unanswered, recall, chat).
+ * `topic_key` groups askings of one subject. `superseded_by` marks a claim a newer check replaced.
+ */
+const MIGRATION_V3 = `
+ALTER TABLE turns ADD COLUMN outcome TEXT;
+ALTER TABLE turns ADD COLUMN topic_key TEXT;
+ALTER TABLE claims ADD COLUMN topic_key TEXT;
+ALTER TABLE claims ADD COLUMN superseded_by INTEGER;
+CREATE INDEX claims_current ON claims (superseded_by, topic_key);
+`;
+
+/** `resolved` is the standalone question a turn was answered as ("and in Mumbai?" became "Mumbai weather"). */
+const MIGRATION_V4 = `
+ALTER TABLE turns ADD COLUMN resolved TEXT;
+`;
+
 export function migrate(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -135,6 +152,8 @@ export function migrate(db: DatabaseSync): void {
   `);
   apply(db, 1, MIGRATION_V1);
   apply(db, 2, MIGRATION_V2);
+  apply(db, 3, MIGRATION_V3);
+  apply(db, 4, MIGRATION_V4);
 }
 
 function apply(db: DatabaseSync, version: number, sql: string): void {

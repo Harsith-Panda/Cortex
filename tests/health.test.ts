@@ -29,7 +29,22 @@ describe("GET /api/health", () => {
         mode: "replay",
         providers: { groq: true, tavily: false, gemini: false, exa: false },
         setup: { ready: false, missing: ["TAVILY_API_KEY"] },
-        quotas: { tavilyCreditsToday: 0 },
+        quotas: {
+          tavilyCreditsToday: 0,
+          searchCap: 60,
+          searchLeft: 60,
+          rpd: 1000,
+          tpd: 200000,
+          models: [
+            { model: "openai/gpt-oss-20b", requests: 0, tokensIn: 0, tokensOut: 0, rpdLeft: 1000, tpdLeft: 200000 },
+            { model: "openai/gpt-oss-120b", requests: 0, tokensIn: 0, tokensOut: 0, rpdLeft: 1000, tpdLeft: 200000 },
+          ],
+        },
+        models: {
+          router: "openai/gpt-oss-20b",
+          reader: "openai/gpt-oss-20b",
+          speaker: "openai/gpt-oss-120b",
+        },
         demoTimeZone: "Asia/Kolkata",
       });
       expect(body).not.toContain(secret);
