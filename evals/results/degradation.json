@@ -1,0 +1,61 @@
+{
+  "suite": "degradation",
+  "mode": "replay",
+  "startedAt": "2026-11-28T13:52:46.404Z",
+  "finishedAt": "2026-11-28T13:52:46.410Z",
+  "passed": 3,
+  "failed": 0,
+  "cases": [
+    {
+      "id": "D01-probe-without-llm",
+      "title": "Probe confirms unchanged page with zero LLM calls",
+      "layer": "L5",
+      "ok": true,
+      "checks": [
+        {
+          "name": "confirmed_live",
+          "ok": true
+        },
+        {
+          "name": "no reader",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 4
+    },
+    {
+      "id": "D02-extractive-answer",
+      "title": "Fresh turn with failing LLM still returns passage text",
+      "layer": "L5",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true
+        },
+        {
+          "name": "contains 19 or Launch or Neon",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 1
+    },
+    {
+      "id": "D03-chitchat-without-llm",
+      "title": "Greeting still completes when LLM is down",
+      "layer": "L5",
+      "ok": true,
+      "checks": [
+        {
+          "name": "done text exists",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 1
+    }
+  ],
+  "notes": [
+    "CORTEX_MODE-style replay: scripted search/LLM doubles, fixture server for probes.",
+    "No live provider calls in this run. Numbers below are measured from this machine."
+  ]
+}

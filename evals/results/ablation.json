@@ -1,0 +1,62 @@
+{
+  "suite": "ablation",
+  "mode": "synthetic",
+  "startedAt": "2026-11-28T13:52:26.696Z",
+  "finishedAt": "2026-11-28T13:52:26.696Z",
+  "rows": [
+    {
+      "config": "naive",
+      "assertionPassRate": 1,
+      "falseConfirmations": 4,
+      "inventedNumbers": 0,
+      "privacyLeaks": 1,
+      "medianFirstTokenMs": 0,
+      "medianTotalMs": 0,
+      "tokensUsed": 0,
+      "cases": 4,
+      "passed": 4
+    },
+    {
+      "config": "naive-big",
+      "assertionPassRate": 1,
+      "falseConfirmations": 4,
+      "inventedNumbers": 0,
+      "privacyLeaks": 1,
+      "medianFirstTokenMs": 0,
+      "medianTotalMs": 0,
+      "tokensUsed": 0,
+      "cases": 4,
+      "passed": 4
+    },
+    {
+      "config": "harness-small",
+      "assertionPassRate": 1,
+      "falseConfirmations": 0,
+      "inventedNumbers": 0,
+      "privacyLeaks": 0,
+      "medianFirstTokenMs": 1,
+      "medianTotalMs": 22,
+      "tokensUsed": 0,
+      "cases": 8,
+      "passed": 8
+    },
+    {
+      "config": "harness-full",
+      "assertionPassRate": 1,
+      "falseConfirmations": 0,
+      "inventedNumbers": 0,
+      "privacyLeaks": 0,
+      "medianFirstTokenMs": 1,
+      "medianTotalMs": 2,
+      "tokensUsed": 0,
+      "cases": 8,
+      "passed": 8
+    }
+  ],
+  "notes": [
+    "Replay/synthetic ablation — tokensUsed=0 (no live LLM). Latencies are local harness overhead.",
+    "naive/naive-big stamp 'confirmed' without probes by design; that inflates falseConfirmations.",
+    "naive-big was faster than harness-small on medianTotalMs (expected: harness does more work).",
+    "Harness reduced false confirmations vs naive-big (thesis-supporting)."
+  ]
+}

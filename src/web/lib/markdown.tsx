@@ -3,6 +3,18 @@ import { CiteChip } from "../components/Citations";
 import type { SourceView } from "./present";
 
 /**
+ * Strip image/link markdown and raw HTML before the React subset parser runs.
+ * Defense in depth: even if the parser later grew link support, exfil URLs would already be gone.
+ * Citation chips `[n]` are kept; `[text](url)` is not.
+ */
+export function stripExfilMarkdown(text: string): string {
+  return text
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/<\/?[a-zA-Z][^>]*>/g, "");
+}
+
+/**
  * A tiny markdown subset: paragraphs, bullets, **bold**, and [n] citation chips.
  * It builds React elements and never sets HTML, so model output cannot inject markup.
  * Links and images are not supported on purpose; the sources list carries every URL.
@@ -23,7 +35,8 @@ export function Markdown({
   startAt?: number;
 }) {
   const clock = { n: startAt };
-  const blocks = text.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
+  const safe = stripExfilMarkdown(text);
+  const blocks = safe.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
   return (
     <div className="narrative">
       {blocks.map((block, index) => (
@@ -90,7 +103,17 @@ function inline(
     if (match[1]) out.push(<strong key={out.length}>{paint(match[1])}</strong>);
     else {
       const n = Number(match[2]);
-      out.push(<CiteChip key={out.length} n={n} source={sources.find((item) => item.n === n)} />);
+      const delay = clock.n * stepMs;
+      clock.n += 1;
+      out.push(
+        <span
+          key={out.length}
+          className={skipped || stepMs === 0 ? "word shown" : "word"}
+          style={skipped || stepMs === 0 ? undefined : { animationDelay: `${delay}ms`, animationDuration: `${fadeMs}ms` }}
+        >
+          <CiteChip n={n} source={sources.find((item) => item.n === n)} />
+        </span>,
+      );
     }
     last = match.index + match[0].length;
   }
@@ -139,7 +162,7 @@ export function InlineMarkdown({
   startAt?: number;
 }) {
   const clock = { n: startAt };
-  return <>{inline(text, sources, clock, stepMs, fadeMs, skipped)}</>;
+  return <>{inline(stripExfilMarkdown(text), sources, clock, stepMs, fadeMs, skipped)}</>;
 }
 
 export function RevealWords({

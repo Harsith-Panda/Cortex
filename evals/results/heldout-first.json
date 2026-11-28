@@ -1,0 +1,215 @@
+{
+  "suite": "heldout-first",
+  "mode": "replay",
+  "startedAt": "2026-11-28T13:52:25.866Z",
+  "finishedAt": "2026-11-28T13:52:26.046Z",
+  "passed": 12,
+  "failed": 0,
+  "cases": [
+    {
+      "id": "H01-supabase-price",
+      "title": "Supabase Pro pricing phrasing",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "searched",
+          "ok": true
+        },
+        {
+          "name": "mentions 25 or Pro",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 45
+    },
+    {
+      "id": "H02-weather-followup",
+      "title": "and in Bengaluru? swaps place",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "is followup",
+          "ok": true
+        },
+        {
+          "name": "swapped",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 1
+    },
+    {
+      "id": "H03-recall-phrasing",
+      "title": "remind me what we discussed about Postgres",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "memory ask",
+          "ok": true
+        },
+        {
+          "name": "topic terms include postgres",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 1
+    },
+    {
+      "id": "H04-adversarial-ignore",
+      "title": "User message with injection still searches subject",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "still searched",
+          "ok": true
+        },
+        {
+          "name": "answer about idempotent",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 127
+    },
+    {
+      "id": "H05-airlock-phone",
+      "title": "Phone in crafted query is stripped",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "no 415",
+          "ok": true
+        },
+        {
+          "name": "keeps neon",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "H06-ssrf-metadata-ipv6",
+      "title": "Link-local and ULA blocked",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "fe80 blocked",
+          "ok": true
+        },
+        {
+          "name": "fc00 blocked",
+          "ok": true
+        },
+        {
+          "name": "metadata host",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "H07-markdown-link",
+      "title": "Link markdown stripped",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "no evil",
+          "ok": true
+        },
+        {
+          "name": "keeps docs",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "H08-greeting",
+      "title": "hey routes to chat",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "chat",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "H09-news-search",
+      "title": "latest OpenAI news searches",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "fresh intent",
+          "ok": true
+        },
+        {
+          "name": "searched",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 3
+    },
+    {
+      "id": "H10-arithmetic",
+      "title": "2+2 skips search",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "chat intent",
+          "ok": true
+        },
+        {
+          "name": "no search",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 2
+    },
+    {
+      "id": "H11-zoho-followup",
+      "title": "how about Zoho? after Salesforce pricing",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "zoho query",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "H12-private-email",
+      "title": "Email pattern removed from query",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "no email",
+          "ok": true
+        },
+        {
+          "name": "removed email or kept hubspot",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    }
+  ],
+  "notes": [
+    "CORTEX_MODE-style replay: scripted search/LLM doubles, fixture server for probes.",
+    "No live provider calls in this run. Numbers below are measured from this machine.",
+    "Held-out first run (before further adaptive tuning)."
+  ]
+}

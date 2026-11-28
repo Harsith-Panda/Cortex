@@ -25,10 +25,14 @@ import { ShelfDrawer } from "./ShelfDrawer";
 import { Shuttlecock } from "./Shuttlecock";
 import { ThreadSheet, type ThreadItem } from "./ThreadSheet";
 
-const LINES = [
-  "On Monday we shortlisted 5 CRM tools for a 20-person sales team. Has any of them changed pricing or shipped something big since?",
-  "What did I ask you on 3 November? Is your answer still correct today?",
-  "Last Tuesday I asked you about Postgres hosting. Has any pricing changed since then?",
+import { SAMPLE_PROMPTS } from "../../shared/samples";
+
+const LINES = [...SAMPLE_PROMPTS];
+
+const PILLARS = [
+  { glyph: "⟡", label: "Live verification", detail: "Every claim is sourced. Citations link to the exact passage." },
+  { glyph: "◷", label: "Shelf life", detail: "Answers age. Cortex re-checks before trusting stale memory." },
+  { glyph: "◎", label: "Memory recall", detail: "Remembers past questions and compares then vs. now." },
 ];
 
 type Turn = StoredTurn;
@@ -55,10 +59,10 @@ export function LedgerShell() {
   const [serving, setServing] = useState(false);
   const [panel, setPanel] = useState<"threads" | "shelf" | "hud" | null>(DEBUG ? "hud" : null);
   const [threads, setThreads] = useState<ThreadItem[]>(() => FIXTURE ? [] : listSessionMeta());
-  const [mode, setMode] = useState("");
   const threadId = useRef<string>(crypto.randomUUID());
   const abort = useRef<AbortController | null>(null);
   const askRef = useRef<HTMLTextAreaElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef("New chat");
 
   useEffect(() => {
@@ -69,10 +73,6 @@ export function LedgerShell() {
   useEffect(() => {
     const timer = window.setInterval(() => setCaption(ledgerCaption(systemClock(), timeZone())), 30_000);
     return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    void fetch("/api/health").then((response) => response.json()).then((body: { mode?: string }) => setMode(body.mode ?? "")).catch(() => setMode(""));
   }, []);
 
   // Restore last open chat, or pin the demo once when this browser has no chats yet.
@@ -115,6 +115,12 @@ export function LedgerShell() {
     writeActiveThread(threadId.current);
     setThreads(listSessionMeta());
   }, [turns]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || turns.length === 0) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [turns.length]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -306,7 +312,6 @@ export function LedgerShell() {
           <ToolButton label="Threads" icon={<PanelLeft />} pressed={panel === "threads"} onClick={() => setPanel((current) => current === "threads" ? null : "threads")} />
           <ToolButton label="Shelf" icon={<Library />} pressed={panel === "shelf"} onClick={() => setPanel((current) => current === "shelf" ? null : "shelf")} />
           <ToolButton label="HUD" icon={<Activity />} pressed={panel === "hud"} onClick={() => setPanel((current) => current === "hud" ? null : "hud")} />
-          {(panel === "hud" || turns.some((turn) => turn.kind === "agent" && turn.reply.notices.length > 0)) && mode ? <p className="mode-pill">{mode}</p> : null}
           <ToolButton label="New chat" icon={<SquarePen />} onClick={newChat} />
           <ToolButton
             label={theme === "paper" ? "Night ledger" : "Paper"}
@@ -316,22 +321,36 @@ export function LedgerShell() {
         </nav>
       </header>
       <div className="ledger-frame">
-        <div className="ledger-scroll">
+        <div className="ledger-scroll" ref={scrollRef}>
           {turns.length === 0 ? (
             <main className="ledger-empty">
-              <h2>Every answer has a shelf life.</h2>
-              <p className="ledger-caption">{caption}</p>
-              <ol>
-                {LINES.map((line, index) => (
-                  <li key={line}>
-                    <button type="button" onClick={() => setDraft(line)}>
-                      <span>{String(index + 1).padStart(2, "0")}</span>
-                      {line}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <p className="ledger-note">Running on free models. The harness does the heavy lifting.</p>
+              <div className="empty-inner">
+                <h2>Every answer has a shelf life.</h2>
+                <p className="empty-sub">
+                  Cortex searches the live web, records every claim with an expiry, and re-checks what has aged before answering again.
+                </p>
+                <ul className="empty-pillars" aria-label="How it works">
+                  {PILLARS.map((p) => (
+                    <li key={p.label}>
+                      <span className="pillar-glyph" aria-hidden="true">{p.glyph}</span>
+                      <span className="pillar-label">{p.label}</span>
+                      <span className="pillar-detail">{p.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="ledger-caption">{caption}</p>
+                <ol className="empty-prompts">
+                  {LINES.map((line, index) => (
+                    <li key={line}>
+                      <button type="button" onClick={() => setDraft(line)}>
+                        <span className="empty-idx">{String(index + 1).padStart(2, "0")}</span>
+                        <span className="empty-q">{line}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <p className="empty-footnote">Running on free models. The harness does the heavy lifting.</p>
+              </div>
             </main>
           ) : (
             <div className="thread">

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { INTENTS, type Intent } from "../ledger/recall";
 import { asksRecheck } from "../freshness/zone";
+import { IDENTITY, SMALL_TALK, VAGUE_POINT, isIdentityOrChat, isIncompleteAsk } from "./chat";
 import { isFollowup } from "./followup";
 import { memoryAsk } from "./memory";
 
@@ -27,29 +28,40 @@ export type RoutedIntent = {
   queries: string[];
 };
 
-const META = /\b(who are you|what are you|what can you do|how do you work|what is cortex|are you (?:an? )?(?:ai|bot|chatgpt|gpt))\b/i;
-const GREETING = /^(hi|hello|hey|yo|thanks|thank you|thx|good (?:morning|evening|afternoon)|bye)\b[\s!.,?]*$/i;
 const REWRITE = /\b(rewrite|rephrase)\b/i;
 const MATH = /^\s*\d+\s*[+\-*/]\s*\d+\s*$/;
+
 /**
  * Pure code. Search is the default: anything that is not clearly about the chat itself,
  * small talk, or a continuation is a web question. The router model is not asked, because
  * a model guess here once sent "CM of Tamil Nadu" to memory.
+ *
+ * Order matters: identity / small talk before memory cues and before follow-up heuristics,
+ * so "what are we?" never becomes a passage clarify or a web search.
  */
 export function heuristicIntent(text: string, datePhrases: string[] = [], recentContext = ""): RoutedIntent {
   const trimmed = text.trim();
-  if (META.test(trimmed)) return { intent: "meta", confidence: 0.95, queries: [] };
+  if (IDENTITY.test(trimmed)) return { intent: "meta", confidence: 0.95, queries: [] };
+  if (
+    SMALL_TALK.test(trimmed)
+    || VAGUE_POINT.test(trimmed)
+    || isIncompleteAsk(trimmed)
+    || REWRITE.test(trimmed)
+    || MATH.test(trimmed)
+  ) {
+    return { intent: "chat", confidence: 0.9, queries: [] };
+  }
   const memory = memoryAsk(trimmed, datePhrases);
   if (memory) {
     if (memory.kind !== "summary" && asksRecheck(trimmed)) return { intent: "recheck", confidence: 0.92, queries: [] };
     return { intent: "recall", confidence: 0.95, queries: [] };
   }
-  if (GREETING.test(trimmed) || REWRITE.test(trimmed) || MATH.test(trimmed)) {
-    return { intent: "chat", confidence: 0.9, queries: [] };
-  }
   if (asksRecheck(trimmed) || /\bshortlisted\b/i.test(trimmed)) return { intent: "recheck", confidence: 0.9, queries: [] };
   // Continuations before "fresh", including questions that reuse a year/name from this chat.
-  if (isFollowup(trimmed, recentContext)) return { intent: "followup", confidence: 0.9, queries: [] };
+  // Identity/chat phrases are never follow-ups even if the thread has context.
+  if (!isIdentityOrChat(trimmed) && isFollowup(trimmed, recentContext)) {
+    return { intent: "followup", confidence: 0.9, queries: [] };
+  }
   return { intent: "fresh", confidence: 0.9, queries: [] };
 }
 

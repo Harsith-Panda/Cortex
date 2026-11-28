@@ -17,7 +17,7 @@ import { withFallback } from "../search/fallback";
 import { replayFetchDeps, replaySearchClient } from "../search/replay";
 import { createTavilyClient } from "../search/tavily";
 import { createApp } from "./app";
-import { DEMO_PAGES, seedDemo } from "./demo";
+import { DEMO_PAGES, demoClock, seedDemo } from "./demo";
 import { loadEnv } from "./env";
 import { providerSummary } from "./health";
 
@@ -26,7 +26,9 @@ const clock = systemClock();
 if (env.DB_PATH !== ":memory:") mkdirSync(path.dirname(env.DB_PATH), { recursive: true });
 const db = openLedger(env.DB_PATH);
 backfillMemory(db);
-if (env.CORTEX_SEED === "1") seedDemo(db, clock, env.USER_TIMEZONE);
+// Seed against fixed demo-today so "Monday" / "Last Tuesday" match the starter prompts.
+// Rewrites the demo thread when dates are stale; `npm run seed` forces a full refresh.
+if (env.CORTEX_SEED === "1") seedDemo(db, demoClock(), env.USER_TIMEZONE);
 
 const limiter = new Limiter();
 const transport = env.CORTEX_MODE === "replay" ? replayTransport(loadFixtures("evals/fixtures/llm")) : fetchTransport();

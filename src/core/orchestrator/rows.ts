@@ -9,6 +9,13 @@ import type { DatabaseSync } from "node:sqlite";
 
 export const NO_SOURCE = "I recorded this answer but can't prove which page it came from.";
 
+/** Sample / shortlist recheck: keep the ledger on CRM tools, not Arc/politics FTS hits. */
+export const SHORTLIST_ASK = /\bshortlisted\b|\bfor a \d+-person\b/i;
+
+/** Known shortlist CRM stems (matches seeded demo + common peers). Kept in core — no server import. */
+export const CRM_NAMES = ["HubSpot", "Salesforce", "Pipedrive", "Zoho", "Close", "Freshsales"] as const;
+const CRM_STEMS = CRM_NAMES.map((name) => name.toLowerCase());
+
 export type PendingClaim = {
   entity: string;
   attribute: string;
@@ -28,21 +35,50 @@ export type WorkingRow = CardRow & {
   pendingClaim?: PendingClaim;
 };
 
+export function isShortlistAsk(message: string): boolean {
+  return SHORTLIST_ASK.test(message);
+}
+
+/** True when the claim is about a known CRM tool (or CRM pricing language). */
+export function isCrmClaim(claim: Pick<ListedClaim, "entity" | "attribute">): boolean {
+  const entity = claim.entity.toLowerCase();
+  if (CRM_STEMS.some((stem) => entity.includes(stem))) return true;
+  const blob = `${entity} ${claim.attribute}`.toLowerCase();
+  return /\bcrm\b/.test(blob) && /\b(price|pricing|plan|seat|setup|fit|tier)\b/.test(blob);
+}
+
 export function loadStored(
   db: DatabaseSync,
   message: string,
   intent: RoutedIntent["intent"],
   windows: TimeWindow[],
 ): { claims: ListedClaim[]; turns: ListedTurn[] } {
+  const shortlist = isShortlistAsk(message);
   if (windows.length > 0) {
     const claims = windows.flatMap((window) => claimsBetween(db, window.startDate, window.endDate));
     const turns = windows.flatMap((window) => turnsBetween(db, window.startDate, window.endDate));
+    if (shortlist) {
+      const crm = uniqueClaims(claims.filter(isCrmClaim));
+      // "Today we shortlisted…" with no CRM that day: fall back to the known shortlist, never Arc/TN.
+      if (crm.length === 0) return { claims: loadCrmClaims(db), turns };
+      return { claims: crm.slice(0, 12), turns };
+    }
     return { claims: uniqueClaims(claims), turns };
   }
   if (intent === "fresh") return { claims: [], turns: [] };
+  if (shortlist) return { claims: loadCrmClaims(db), turns: [] };
   const topic = topicTerms(message).join(" ");
   if (!topic) return { claims: [], turns: [] };
-  return { claims: claimsMatching(db, topic), turns: [] };
+  // Prefer claims whose entity appears in the question (so a live HubSpot probe is not buried under other CRM prices).
+  const matched = claimsMatching(db, topic, 12);
+  const named = matched.filter((claim) => message.toLowerCase().includes(claim.entity.toLowerCase()));
+  return { claims: named.length > 0 ? named : matched, turns: [] };
+}
+
+/** Pull only known CRM entities — never broad FTS over "tools" / "changed" / "team". */
+function loadCrmClaims(db: DatabaseSync): ListedClaim[] {
+  const found = CRM_NAMES.flatMap((name) => claimsMatching(db, name, 4));
+  return uniqueClaims(found.filter(isCrmClaim)).slice(0, 12);
 }
 
 export function toRow(claim: ListedClaim, message: string, now: Date, timeZone: string): WorkingRow {

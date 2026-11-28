@@ -71,12 +71,19 @@ describe("intent: search by default, memory only on a memory cue", () => {
     ["Which start at 1962?", "fresh"], // without thread context — standalone
     ["What did I ask about in Marvel", "recall"],
     ["whom did I ask from Marvel", "recall"],
-    // small talk and the agent
+    // small talk and the agent (never search / never passage-clarify)
     ["hello", "chat"],
     ["thanks!", "chat"],
     ["2 + 2", "chat"],
     ["who are you", "meta"],
     ["what can you do", "meta"],
+    ["what are we?", "meta"],
+    ["what are we ?", "meta"],
+    ["Who are we?", "meta"],
+    ["what is this?", "chat"],
+    ["what is", "chat"],
+    ["who is the", "chat"],
+    ["how are you", "chat"],
   ];
   for (const [text, intent] of cases) {
     it(`routes "${text}" to ${intent}`, () => {
@@ -106,6 +113,18 @@ describe("intent: search by default, memory only on a memory cue", () => {
     expect(heuristicIntent("What did Iast ask about spider?").intent).toBe("recall");
     // Unrelated "IAST" company questions without a memory cue still search.
     expect(memoryAsk("What is IAST security testing?")).toBeNull();
+  });
+});
+
+describe("chat vs follow-up edge cases", () => {
+  it("does not treat identity questions as follow-ups even with thread context", () => {
+    const ctx = "What is this?\nThe provided passages only define tools that identify objects.";
+    expect(isFollowup("what are we?", ctx)).toBe(false);
+    expect(heuristicIntent("what are we?", [], ctx).intent).toBe("meta");
+    expect(heuristicIntent("what is this?", [], ctx).intent).toBe("chat");
+    // Real clarifiers still continue the thread.
+    expect(isFollowup("of what?", ctx)).toBe(true);
+    expect(isFollowup("tell me more", ctx)).toBe(true);
   });
 });
 

@@ -41,8 +41,9 @@ const OUR_NAME = /\b(?:my|our)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/g;
 
 /**
  * Drops private-looking terms before a query leaves the machine.
- * Words in the current message stay: the user chose to send them.
- * The caller passes one thread's past text. Other threads are not scanned.
+ * Keeps: words from the current message, stopwords/common words, and `publicTerms`
+ * (web-sourced claim text). Removes: pattern hits (email/phone/key/IP/host/my-name)
+ * and words that exist only in past user messages (cross-thread via pastPrivateText).
  */
 export function filterQuery(
   query: string,

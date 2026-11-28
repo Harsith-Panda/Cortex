@@ -18,7 +18,7 @@ import { clarifyAnswer } from "./clarify";
 import { webAnswer } from "./web";
 import { recallTurn, rememberedQuestion } from "./recall";
 import { emptyWorkLog, probeRows, researchGaps, since, stampStage } from "./research";
-import { entryShape, loadStored, markConflicts, publicRow, questionRows, toRow, type WorkingRow } from "./rows";
+import { entryShape, isCrmClaim, isShortlistAsk, loadStored, markConflicts, publicRow, questionRows, toRow, type WorkingRow } from "./rows";
 import { normalizeForContainment } from "../reader/text";
 
 export type TurnInput = {
@@ -132,7 +132,7 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
   const ledgerMs = since(deps.clock.now(), ledgerAt);
   const priors = live ? claimsMatching(deps.db, topicTerms(message).join(" ")) : [];
 
-  const assumedList = /shortlisted|for a \d+-person/i.test(message);
+  const assumedList = isShortlistAsk(message);
   // "Is that still true?" with no subject points at the last answered question of this chat.
   if (routed.intent === "recheck" && windows.length === 0 && !assumedList && subjectTerms(message).length === 0) {
     const target = lastAnsweredTurn(deps.db, input.threadId);
@@ -141,15 +141,15 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
       return;
     }
   }
-  // "Is the CM of Tamil Nadu still right?" re-asks the remembered question, then compares with what was said.
-  if (routed.intent === "recheck" && windows.length === 0 && !assumedList) {
+  // "Is the CM of Tamil Nadu still right?" — if the ledger has claims, probe them; otherwise re-ask the remembered question.
+  if (routed.intent === "recheck" && windows.length === 0 && !assumedList && stored.claims.length === 0) {
     const remembered = rememberedQuestion(deps, subjectTerms(message));
     if (remembered) {
       yield* webAnswer(input, deps, now, { routed, question: askText(remembered) });
       return;
     }
     // Nothing remembered about this subject, and no list of names to check: a recheck is a fresh question.
-    if (stored.claims.length === 0 && statedNames(deps.db).length === 0) {
+    if (statedNames(deps.db).length === 0) {
       yield* webAnswer(input, deps, now, { routed, question: message });
       return;
     }
@@ -170,12 +170,16 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
   }
   const probeMs = since(deps.clock.now(), probeAt);
 
-  const assumed = rows.length === 0 && /shortlisted|for a \d+-person/i.test(message);
+  const assumed = rows.length === 0 && assumedList;
   const stated = statedNames(deps.db);
   const research = await researchGaps(input, deps, routed, rows, windows, { live, stated, assumed });
   for (const event of research.events) yield event;
-  rows = [...rows, ...research.rows];
-  if (research.rows.length > 0) yield { event: "card_patch", rows: research.rows.map(publicRow) };
+  // Shortlist: keep live extracts on CRM — don't append Arc/politics reader noise.
+  const added = assumedList
+    ? research.rows.filter((row) => !row.entity || isCrmClaim(row))
+    : research.rows;
+  rows = [...rows, ...added];
+  if (added.length > 0) yield { event: "card_patch", rows: added.map(publicRow) };
 
   // A recheck with nothing the ledger can serve or probe becomes a fresh, cited answer to the original question.
   if (routed.intent === "recheck" && !assumed && !rows.some((row) => servable(row) || (row.seeded && row.claim)) && (rows.some((row) => row.claim) || stored.turns.length > 0)) {
@@ -195,7 +199,14 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
   }
 
   const speakAt = deps.clock.now().getTime();
-  const narrative = await narrate(input, deps, rows, research.notes, stored.turns.length === 0 && rows.length === 0 && research.rows.length === 0, windows);
+  const narrative = await narrate(
+    input,
+    deps,
+    rows,
+    research.notes,
+    stored.turns.length === 0 && rows.length === 0 && added.length === 0,
+    windows,
+  );
   stampStage(research.log, "ledgerMs", ledgerMs);
   stampStage(research.log, "probeMs", probeMs);
   stampStage(research.log, "speakerMs", since(deps.clock.now(), speakAt));
@@ -235,7 +246,17 @@ function repeatLine(message: string, priors: import("../ledger/list").ListedClai
 function statedNames(db: import("node:sqlite").DatabaseSync): string[] {
   const text = latestUserStatement(db);
   if (!text) return [];
-  return text.split(/,| and /).map((part) => part.trim()).filter((part) => part.length > 1).slice(0, 5);
+  return text
+    .split(/,| and /)
+    .map((part) => part.trim())
+    .filter((part) => {
+      const words = part.split(/\s+/);
+      if (words.length < 1 || words.length > 3 || part.length < 2) return false;
+      // Drop sentence fragments from "we shortlisted … for a 20-person sales team".
+      if (/\b(shortlist|person|sales|team|tools|today|monday|pricing|changed|shipped)\b/i.test(part)) return false;
+      return /^[A-Z]/.test(part);
+    })
+    .slice(0, 5);
 }
 
 function servable(row: WorkingRow): boolean {

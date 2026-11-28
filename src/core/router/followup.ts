@@ -1,4 +1,5 @@
 import { topicTerms } from "../ledger/recall";
+import { isIdentityOrChat } from "./chat";
 
 /**
  * How this message continues the previous turn of the chat.
@@ -41,13 +42,20 @@ const FIGURE = /\b(?:1[6-9]\d{2}|20\d{2}|\d{3,})\b/g;
 
 export function isFollowup(text: string, recentContext = ""): boolean {
   const trimmed = text.trim();
+  // "what are we?" / greetings / "what is this?" are chat — not passage clarify.
+  if (isIdentityOrChat(trimmed)) return false;
   const words = trimmed.split(/\s+/).filter(Boolean).length;
   const subjects = topicTerms(trimmed).length;
   if (TOPIC_PROBE.test(trimmed)) return true;
   if (CLARIFY.some((pattern) => pattern.test(trimmed))) return true;
   if (CONTINUE.test(trimmed) && words <= 16) return true;
   if (PRONOUN.test(trimmed) && words <= 8 && subjects <= 1) return true;
-  if (words <= 5 && trimmed.includes("?") && subjects <= 1) return true;
+  // Short bare questions are follow-ups only when they look anaphoric (he/it/this) or clarifying.
+  // Pure "what/who are we|you|i" already excluded above.
+  if (words <= 5 && trimmed.includes("?") && subjects <= 1) {
+    if (/^(?:what|who|why|how)\s+(?:are|am|is)\s+(?:we|you|i|us)\b/i.test(trimmed)) return false;
+    return true;
+  }
   if (recentContext && refersToPriorFact(trimmed, recentContext)) return true;
   return false;
 }

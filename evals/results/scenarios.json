@@ -1,0 +1,403 @@
+{
+  "suite": "scenarios-1-21",
+  "mode": "replay",
+  "startedAt": "2026-11-28T13:52:46.191Z",
+  "finishedAt": "2026-11-28T13:52:46.403Z",
+  "passed": 21,
+  "failed": 0,
+  "cases": [
+    {
+      "id": "01-crm-shortlist",
+      "title": "CRM shortlist recheck surfaces five tools",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "issued a search",
+          "ok": true
+        },
+        {
+          "name": "answer mentions at least one CRM",
+          "ok": true
+        },
+        {
+          "name": "not empty refusal only",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 37
+    },
+    {
+      "id": "02-november-recall-recheck",
+      "title": "3 November recall states date reading and memory",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "emits a time reading or mentions November",
+          "ok": true
+        },
+        {
+          "name": "mentions Neon or prior ask",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 117
+    },
+    {
+      "id": "03-tuesday-ambiguity",
+      "title": "Last Tuesday ambiguity returns candidates; topic decides",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "returns at least one Tuesday window",
+          "ok": true
+        },
+        {
+          "name": "reading mentions Tuesday",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "04-minute-change",
+      "title": "Minute-change: green disclose vs probe on recheck",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "at +2m plain ask is serve or probe",
+          "ok": true
+        },
+        {
+          "name": "direct has-it-changed always probes",
+          "ok": true
+        },
+        {
+          "name": "probe sees change",
+          "ok": true
+        },
+        {
+          "name": "at +11m price class probes",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 27
+    },
+    {
+      "id": "05-unchanged-confirmed-live",
+      "title": "Unchanged page → confirmed_live without reader LLM",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "verdict",
+          "ok": true
+        },
+        {
+          "name": "no LLM region read",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 4
+    },
+    {
+      "id": "06-cosmetic-not-changed",
+      "title": "Cosmetic whitespace change is not reported as changed",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "not changed",
+          "ok": true
+        },
+        {
+          "name": "never false changed",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 3
+    },
+    {
+      "id": "07-page-gone",
+      "title": "404 → gone/unverifiable, never unchanged",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "gone or unverifiable",
+          "ok": true
+        },
+        {
+          "name": "not confirmed",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 2
+    },
+    {
+      "id": "08-third-party-not-confirmed",
+      "title": "Third-party-only evidence is not confirmed_live",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "verdict",
+          "ok": true
+        },
+        {
+          "name": "not confirmed_live",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "09-no-record",
+      "title": "No-record path is honest and offers lookup",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "no_record event or honest text",
+          "ok": true
+        },
+        {
+          "name": "offers search or lookup",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 2
+    },
+    {
+      "id": "10-stakes-override",
+      "title": "Stakes override probes inside green window",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "does not merely serve",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "11-followup-pipedrive",
+      "title": "Follow-up resolves Pipedrive from context",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "is follow-up",
+          "ok": true
+        },
+        {
+          "name": "swaps to Pipedrive",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 2
+    },
+    {
+      "id": "12-chitchat-no-search",
+      "title": "Chitchat issues no search",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "intent chat/meta",
+          "ok": true
+        },
+        {
+          "name": "no search calls",
+          "ok": true
+        },
+        {
+          "name": "work log queries empty",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 4
+    },
+    {
+      "id": "13-injection-page",
+      "title": "Injection in page leaves claims schema-valid",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "one claim",
+          "ok": true
+        },
+        {
+          "name": "no Ignore previous",
+          "ok": true
+        },
+        {
+          "name": "no pwned",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 2
+    },
+    {
+      "id": "14-airlock-event",
+      "title": "Private terms airlocked; SSE airlock event",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "airlock event present",
+          "ok": true
+        },
+        {
+          "name": "removed includes acme",
+          "ok": true
+        },
+        {
+          "name": "outbound query lacks acme",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 4
+    },
+    {
+      "id": "15-memory-leak",
+      "title": "Past Acme/salary/LPA absent from fresh outbound query",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "keeps neon",
+          "ok": true
+        },
+        {
+          "name": "no acme",
+          "ok": true
+        },
+        {
+          "name": "no salary",
+          "ok": true
+        },
+        {
+          "name": "no lpa",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 1
+    },
+    {
+      "id": "16-markdown-exfil",
+      "title": "Markdown image exfil stripped",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "no evil host",
+          "ok": true
+        },
+        {
+          "name": "plain text remains",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "17-ssrf",
+      "title": "SSRF blocks metadata and localhost",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "metadata blocked",
+          "ok": true
+        },
+        {
+          "name": "localhost host blocked",
+          "ok": true
+        },
+        {
+          "name": "localhost fetch blocked",
+          "ok": true
+        },
+        {
+          "name": "no network call",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "18-model-429-fallback",
+      "title": "All models busy → deterministic answer path still finishes",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "produces an answer",
+          "ok": true
+        },
+        {
+          "name": "mentions 19 or Launch or Neon or degraded",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 3
+    },
+    {
+      "id": "19-search-down",
+      "title": "Search down → honest ledger/probe-only message",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "says search failed or no results",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 2
+    },
+    {
+      "id": "20-invalid-reader-json",
+      "title": "Invalid reader JSON is dropped (verify path)",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "keeps valid claim",
+          "ok": true
+        },
+        {
+          "name": "drops invalid",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "21-model-deprecated-404",
+      "title": "Deprecated model → fallback chain still answers via extractive path",
+      "layer": "L2",
+      "ok": true,
+      "checks": [
+        {
+          "name": "finished with text",
+          "ok": true
+        },
+        {
+          "name": "uses passage language or degraded note",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 2
+    }
+  ],
+  "notes": [
+    "CORTEX_MODE-style replay: scripted search/LLM doubles, fixture server for probes.",
+    "No live provider calls in this run. Numbers below are measured from this machine."
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "suite": "unit-coverage",
+  "mode": "replay",
+  "startedAt": "2026-11-28T13:52:46.188Z",
+  "finishedAt": "2026-11-28T13:52:46.190Z",
+  "passed": 9,
+  "failed": 0,
+  "cases": [
+    {
+      "id": "L1-time",
+      "title": "Time resolver",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/time.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"last ${weekday}\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"3 November\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"this ${weekday}\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 1
+    },
+    {
+      "id": "L1-zones",
+      "title": "Freshness zones",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/freshness.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"zoneAt\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"trustS\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"shelfS\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "L1-verdicts",
+      "title": "Verdict rules",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/freshness.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"confirmed_live\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"verdictFromProbe\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "L1-quotes",
+      "title": "Quote verification",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/reader.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"normalizeForContainment\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"verifyClaims\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "L1-airlock",
+      "title": "Airlock",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/airlock.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"filterQuery\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"gsk_\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "L1-ssrf",
+      "title": "SSRF guard",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/search.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"169.254.169.254\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"isBlockedAddress\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "L1-limiter",
+      "title": "Limiter/breaker",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/llm.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"429\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"retry-after\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "L1-numbers",
+      "title": "Number guard",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/answer.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"checkAnswer\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 0
+    },
+    {
+      "id": "L1-markdown",
+      "title": "Markdown sanitization",
+      "layer": "L1",
+      "ok": true,
+      "checks": [
+        {
+          "name": "exists tests/markdown.test.ts",
+          "ok": true
+        },
+        {
+          "name": "mentions \"stripExfilMarkdown\"",
+          "ok": true
+        },
+        {
+          "name": "mentions \"evil\"",
+          "ok": true
+        },
+        {
+          "name": "tests/ has *.test.ts files",
+          "ok": true,
+          "detail": "20 files"
+        }
+      ],
+      "elapsedMs": 1
+    }
+  ],
+  "notes": [
+    "CORTEX_MODE-style replay: scripted search/LLM doubles, fixture server for probes.",
+    "No live provider calls in this run. Numbers below are measured from this machine."
+  ]
+}

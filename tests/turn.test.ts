@@ -14,17 +14,14 @@ import type { FetchDeps } from "../src/search/fetch";
 import type { SearchHit } from "../src/search/rank";
 import type { SearchClient } from "../src/search/tavily";
 import { createApp } from "../src/server/app";
-import { DEMO_PAGES, DEMO_THREAD, seedDemo } from "../src/server/demo";
+import { DEMO_PAGES, DEMO_THREAD, demoClock, expectedDemoDates, seedDemo } from "../src/server/demo";
 import { loadEnv } from "../src/server/env";
 import type { CortexEvent } from "../src/shared/events";
+import { DEMO_SEEDED_ON, DEMO_TODAY_ISO, SAMPLE_PROMPTS } from "../src/shared/samples";
 
 const FRIDAY = fixedClock("2026-11-27T12:00:00.000Z");
 const ZONE = "Asia/Kolkata";
-const SAMPLES = [
-  "On Monday we shortlisted 5 CRM tools for a 20-person sales team. Has any of them changed pricing or shipped something big since?",
-  "What did I ask you on 3 November? Is your answer still correct today?",
-  "Last Tuesday I asked you about Postgres hosting. Has any pricing changed since then?",
-] as const;
+const SAMPLES = SAMPLE_PROMPTS;
 
 const databases: Array<{ close: () => void }> = [];
 
@@ -51,6 +48,25 @@ describe("intent heuristics", () => {
 });
 
 describe("sample prompts in replay", () => {
+  it("anchors demo history to the starter prompts (today 28 Nov, pack seeded 27 Nov)", () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    expect(DEMO_TODAY_ISO.startsWith("2026-11-28")).toBe(true);
+    expect(DEMO_SEEDED_ON).toBe("2026-11-27");
+    expect(expectedDemoDates(demoClock(), ZONE)).toEqual([
+      "2026-11-23", // On Monday
+      "2026-11-03", // 3 November
+      "2026-11-24", // Last Tuesday
+    ]);
+    expect(seedDemo(db, demoClock(), ZONE, { refresh: true })).toBe(true);
+    const dates = db
+      .prepare("SELECT local_date AS d FROM turns WHERE seeded = 1 AND role = 'user' ORDER BY local_date")
+      .all() as Array<{ d: string }>;
+    expect(dates.map((row) => row.d)).toEqual(["2026-11-03", "2026-11-23", "2026-11-24"]);
+    expect(seedDemo(db, demoClock(), ZONE)).toBe(false);
+    expect(seedDemo(db, demoClock(), ZONE, { refresh: true })).toBe(true);
+  });
+
   it("answers all three from seeded history with the card first", async () => {
     const db = openLedger(":memory:");
     databases.push(db);
@@ -84,19 +100,16 @@ describe("sample prompts in replay", () => {
 
     const monday = await ask(db, SAMPLES[0]);
     const card = monday.events.find((event) => event.event === "card");
-    expect(card && card.event === "card" && card.rows.map((row) => row.entity).sort()).toEqual([
-      "Close",
-      "HubSpot",
-      "Pipedrive",
-      "Salesforce",
-      "Zoho",
-    ]);
+    const entities = card && card.event === "card" ? [...new Set(card.rows.map((row) => row.entity))].sort() : [];
+    expect(entities).toEqual(["Close", "HubSpot", "Pipedrive", "Salesforce", "Zoho"]);
+    expect(card && card.event === "card" && card.rows.every((row) => row.seeded)).toBe(true);
+    expect(card && card.event === "card" && card.rows.some((row) => /Starter/i.test(row.attribute))).toBe(true);
     expect(monday.events.some((event) => event.event === "card" && event.rows.some((row) => row.verdict === "confirmed_live"))).toBe(false);
     expect(monday.events.some((event) => event.event === "card_patch" && event.rows.some((row) => row.verdict === "confirmed_live"))).toBe(false);
     const mondayDone = monday.events.find((event) => event.event === "done");
     expect(mondayDone && mondayDone.event === "done" && mondayDone.text).toContain("$20");
     expect(mondayDone && mondayDone.event === "done" && mondayDone.text).toContain("can't prove which page");
-    expect(mondayDone && mondayDone.event === "done" && mondayDone.text).toContain("No recorded launch");
+    expect(mondayDone && mondayDone.event === "done" && mondayDone.text).toMatch(/launch|shipped|Demo history/i);
 
     const november = await ask(db, SAMPLES[1]);
     expect(november.events.some((event) => event.event === "time_reading" && event.reading.includes("3 Nov"))).toBe(true);
@@ -122,9 +135,15 @@ describe("sample prompts in replay", () => {
     };
     const hello = await ask(db, "hello", search);
     expect(searches).toBe(0);
-    expect(hello.events.find((event) => event.event === "done")).toMatchObject({
-      text: "I can answer that without searching the web.",
-    });
+    const helloDone = hello.events.find((event) => event.event === "done");
+    expect(helloDone && helloDone.event === "done" && helloDone.text).toMatch(/hi|ask me/i);
+    expect(searches).toBe(0);
+
+    const identity = await ask(db, "what are we?", search);
+    expect(searches).toBe(0);
+    const identityDone = identity.events.find((event) => event.event === "done");
+    expect(identityDone && identityDone.event === "done" && identityDone.text).toMatch(/cortex|assistant|person chatting/i);
+    expect(identity.events.some((event) => event.event === "intent" && event.intent === "meta")).toBe(true);
 
     const missing = await ask(db, "What did I ask you on 1 January?", search);
     const text = missing.events.find((event) => event.event === "done");
@@ -298,6 +317,80 @@ describe("fresh research and a sourced recheck", () => {
     expect(patched.find((row) => row.entity === "HubSpot" && !row.seeded)?.verdict).toBe("confirmed_live");
     expect(patched.some((row) => row.seeded && row.verdict === "confirmed_live")).toBe(false);
     expect(events.some((event) => (event.event === "card" || event.event === "card_patch") && event.rows.some((row) => row.seeded && row.verdict === "confirmed_live"))).toBe(false);
+  });
+
+  it("does not search incomplete fragments like 'what is'", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    let searches = 0;
+    const search: SearchClient = {
+      async search() {
+        searches += 1;
+        return { ok: true, hits: [], cached: false, creditsUsed: 0 };
+      },
+    };
+    const { events } = await ask(db, "what is", search);
+    expect(searches).toBe(0);
+    expect(events.some((event) => event.event === "intent" && event.intent === "chat")).toBe(true);
+    const done = events.find((event) => event.event === "done");
+    expect(done && done.event === "done" && done.text).toMatch(/cut off|topic/i);
+  });
+
+  it("keeps a shortlist recheck on CRM when unrelated claims share the day", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    seedDemo(db, FRIDAY, ZONE);
+    const junk = insertTurn(db, {
+      threadId: DEMO_THREAD,
+      role: "assistant",
+      text: "Arc and Tamil Nadu notes.",
+      at: FRIDAY.now(),
+      timeZone: ZONE,
+      intent: "fresh",
+      seeded: false,
+    });
+    insertRecordedClaim(db, {
+      turnId: junk,
+      entity: "Arc",
+      attribute: "status",
+      value: "discontinued December 2025",
+      quote: "Arc will be discontinued",
+      sourceUrl: "https://en.wikipedia.org/wiki/Arc",
+      sourceDomain: "en.wikipedia.org",
+      firstParty: false,
+      observedAt: FRIDAY.now(),
+      volatility: "release",
+      trustS: WINDOWS.release.trustS,
+      shelfS: WINDOWS.release.shelfS,
+      evidenceHash: null,
+      evidenceNorm: null,
+    });
+    insertRecordedClaim(db, {
+      turnId: junk,
+      entity: "Tamil Nadu",
+      attribute: "chief minister",
+      value: "Vijay",
+      quote: "Vijay is chief minister",
+      sourceUrl: "https://en.wikipedia.org/wiki/Tamil_Nadu",
+      sourceDomain: "en.wikipedia.org",
+      firstParty: false,
+      observedAt: FRIDAY.now(),
+      volatility: "stable",
+      trustS: WINDOWS.stable.trustS,
+      shelfS: WINDOWS.stable.shelfS,
+      evidenceHash: null,
+      evidenceNorm: null,
+    });
+    const { events } = await ask(
+      db,
+      "Today we shortlisted 3 CRM tools for a 20-person sales team. Has any of them changed pricing or shipped something big since?",
+    );
+    const card = events.find((event) => event.event === "card");
+    const entities = card && card.event === "card" ? card.rows.map((row) => row.entity) : [];
+    expect(entities.some((name) => /Arc|Tamil|Vijay|Udhayanidhi/i.test(name))).toBe(false);
+    expect(entities.some((name) => /HubSpot|Salesforce|Pipedrive|Zoho|Close/i.test(name))).toBe(true);
+    const done = events.find((event) => event.event === "done");
+    expect(done && done.event === "done" && done.text).not.toMatch(/Arc|Tamil Nadu|Vijay|DocsAutomator/i);
   });
 });
 

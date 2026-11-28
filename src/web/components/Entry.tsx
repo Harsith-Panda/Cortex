@@ -48,6 +48,7 @@ export function Entry({
   });
   const leadWords = countWords(view.lead);
   const showLead = Boolean(view.lead) && !(view.recall && view.lead.startsWith("You asked on "));
+  const showCitations = Boolean(view.lead || view.body || view.rows.length > 0 || view.noRecord || view.error);
 
   return (
     <article className="entry" data-motion-ms={motionMs} onClick={() => setSkipped(true)}>
@@ -96,7 +97,7 @@ export function Entry({
             startAt={leadWords}
           />
         ) : null}
-        <Citations sources={view.sources} />
+        {showCitations ? <Citations sources={view.sources} /> : null}
         <AirlockNotice parts={view.airlock} />
         {view.error ? <p className="notice">{view.error}</p> : null}
         {view.work ? <WorkLog line={view.work.line} details={view.work.details} /> : null}

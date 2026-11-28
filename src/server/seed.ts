@@ -1,11 +1,15 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { systemClock } from "../core/time/clock";
 import { openLedger } from "../core/ledger/db";
-import { seedDemo } from "./demo";
+import { demoClock, seedDemo } from "./demo";
 import { loadEnv } from "./env";
+import { DEMO_SEEDED_ON, DEMO_TODAY_ISO } from "../shared/samples";
 
 const env = loadEnv();
 if (env.DB_PATH !== ":memory:") mkdirSync(path.dirname(env.DB_PATH), { recursive: true });
-const wrote = seedDemo(openLedger(env.DB_PATH), systemClock(), env.USER_TIMEZONE);
-console.log(wrote ? "Seeded demo history." : "Database already has turns. Left it unchanged.");
+const wrote = seedDemo(openLedger(env.DB_PATH), demoClock(), env.USER_TIMEZONE, { refresh: true });
+console.log(
+  wrote
+    ? `Seeded demo history (today ${DEMO_TODAY_ISO.slice(0, 10)}, pack as of ${DEMO_SEEDED_ON}).`
+    : "Demo history already matched expected dates.",
+);

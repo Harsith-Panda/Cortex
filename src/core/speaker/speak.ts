@@ -36,9 +36,10 @@ export function speakerMessages(input: {
     {
       role: "system",
       content: [
-        "Write a short answer from the JSON data only.",
-        "Refer to rows by id.",
-        "Every number you write must already appear in the rows or the user message.",
+        "You are Cortex, a friendly personal research chat.",
+        "Write a short, plain answer from the JSON rows only — like a teammate, not a textbook. Do not start with 'Answer:'.",
+        "Refer to rows by id when helpful. Every number must already appear in the rows or the user message.",
+        "Never invent prices, dates, or confirmations. Only say confirmed when a row verdict is confirmed_live.",
       ].join(" "),
     },
     {
@@ -86,6 +87,11 @@ export function templateSummary(rows: SpeakerRow[]): string {
     .join(" ");
 }
 
+/** Drop a bookish "Answer:" prefix if the model ignores the system prompt. */
+export function stripAnswerLabel(text: string): string {
+  return text.replace(/^\s*Answer:\s*/i, "").trim();
+}
+
 /** One regeneration when the narrative invents a number, then the template. */
 export async function speak(args: {
   userMessage: string;
@@ -100,7 +106,7 @@ export async function speak(args: {
   const firstMessages = speakerMessages({ ...args, notes });
   const first = await args.complete(firstMessages);
   if (first.ok && numbersAreGrounded(first.text, args.rows, args.userMessage, extra)) {
-    return { text: first.text, degraded: false };
+    return { text: stripAnswerLabel(first.text), degraded: false };
   }
   if (first.ok) {
     const second = await args.complete([
@@ -112,7 +118,7 @@ export async function speak(args: {
       },
     ]);
     if (second.ok && numbersAreGrounded(second.text, args.rows, args.userMessage, extra)) {
-      return { text: second.text, degraded: false };
+      return { text: stripAnswerLabel(second.text), degraded: false };
     }
   }
   return { text: templateSummary(args.rows), degraded: true };

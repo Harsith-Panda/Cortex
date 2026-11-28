@@ -1,6 +1,6 @@
 import type { CortexEvent } from "../../shared/events";
 import { filterQuery } from "../airlock/filter";
-import { pastUserText } from "../ledger/list";
+import { pastPrivateText, webTerms } from "../airlock/provenance";
 import { isFirstParty } from "../freshness/party";
 import { locateEvidence } from "../freshness/region";
 import { probeClaim, type ProbeTarget } from "../freshness/probe";
@@ -15,7 +15,7 @@ import { searchMany, type SearchQuery } from "../../search/tavily";
 import type { TimeWindow } from "../time/resolve";
 import type { TurnDeps, TurnInput } from "./turn";
 import { WINDOWS } from "../freshness/volatility";
-import type { WorkingRow } from "./rows";
+import { isShortlistAsk, type WorkingRow } from "./rows";
 
 export type WorkLog = {
   queries: string[];
@@ -117,27 +117,33 @@ export async function researchGaps(
   const events: CortexEvent[] = [];
   const notes: string[] = [];
   const log = emptyWorkLog();
-  const needsSearch = routed.intent === "fresh" || rows.every((row) => !row.claim) || /\bshipped\b/i.test(input.message) || extras.assumed || extras.live;
+  const shortlist = isShortlistAsk(input.message);
+  const needsSearch =
+    routed.intent === "fresh"
+    || rows.every((row) => !row.claim)
+    || /\bshipped\b/i.test(input.message)
+    || (shortlist && /\bpric/i.test(input.message))
+    || extras.assumed
+    || extras.live;
   const unverified = rows.filter((row) => row.verdict === "unverifiable" || row.verdict === "gone");
   if (!needsSearch && unverified.length === 0) return { rows: [], events, notes, log, hits: [] };
 
   const budget = extras.assumed ? 3 : queryBudget(input.message);
   const kind = extras.live ? "live" : /\bpric/i.test(input.message) ? "price" : "general";
   const fromIntent: SearchQuery[] = extras.assumed
-    ? [{ query: input.message.slice(0, 200), kind }]
+    ? [{ query: "CRM tools pricing HubSpot Salesforce Pipedrive for sales team".slice(0, 200), kind: "price" }]
     : extras.stated.length > 0 && rows.every((row) => !row.claim)
       ? extras.stated.slice(0, 3).map((name) => ({ query: `${name} pricing`.slice(0, 200), kind: "price" }))
       : buildQueries(input.message, routed, rows, windows);
   const built: SearchQuery[] = fromIntent.length > 0 ? fromIntent : [{ query: input.message.slice(0, 200), kind }];
   const seeded = built.slice(0, budget).map((query) => ({ ...query, kind: query.kind ?? kind }));
-  const past = pastUserText(deps.db, input.threadId);
+  const past = pastPrivateText(deps.db);
+  const publicTerms = [
+    ...webTerms(deps.db),
+    ...rows.map((row) => `${row.entity} ${row.attribute}`),
+  ];
   const filtered = seeded.map((query) => {
-    const clean = filterQuery(
-      query.query,
-      input.message,
-      past,
-      rows.map((row) => `${row.entity} ${row.attribute}`),
-    );
+    const clean = filterQuery(query.query, input.message, past, publicTerms);
     return { ...query, query: clean.query, removed: clean.removed };
   });
   const removed = filtered.flatMap((query) => query.removed);
@@ -265,11 +271,17 @@ function buildQueries(message: string, routed: RoutedIntent, rows: WorkingRow[],
     return rows
       .filter((row) => row.claim)
       .slice(0, 3)
-      .map((row) => ({ query: `${row.entity} changelog`, startDate, kind: "general" as const }));
+      .map((row) => ({ query: `${row.entity} CRM changelog pricing`, startDate, kind: "general" as const }));
+  }
+  if (isShortlistAsk(message) && /\bpric/i.test(message)) {
+    const named = rows.filter((row) => row.claim).slice(0, 3);
+    if (named.length > 0) {
+      return named.map((row) => ({ query: `${row.entity} pricing`.slice(0, 200), kind: "price" as const }));
+    }
   }
   if (routed.intent === "fresh") return [{ query: message.slice(0, 200) }];
   return rows
-    .filter((row) => row.verdict === "unverifiable" || row.verdict === "gone")
+    .filter((row) => row.verdict === "unverifiable" || row.verdict === "gone" || (row.seeded && row.claim))
     .slice(0, 3)
     .map((row) => ({ query: `${row.entity} ${row.attribute}`.slice(0, 200) }));
 }

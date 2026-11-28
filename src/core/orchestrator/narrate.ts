@@ -1,6 +1,7 @@
 import type { CardRow, CortexEvent } from "../../shared/events";
 import { nearestUserTurns } from "../ledger/list";
 import { describeMiss } from "./norecord";
+import { chatReply, isIdentityOrChat } from "../router/chat";
 import { parseMath } from "../router/intent";
 import { speak, templateSummary, type SpeakerRow } from "../speaker/speak";
 import type { TimeWindow } from "../time/resolve";
@@ -55,6 +56,8 @@ export async function narrate(
       ...notes,
       ...factual.flatMap((row) => (row.note?.startsWith("per ") ? [`${row.entity} ${row.note}`] : [])),
       "Do not say a claim is confirmed unless its verdict is confirmed_live.",
+      "Sound friendly and concise — not bookish. Never invent products or people that are not in the rows.",
+      "Do not start with 'Answer:'.",
     ],
     complete: (messages) => deps.complete("speaker", messages),
   });
@@ -109,35 +112,34 @@ export async function* chatTurn(
       note: "computed, not from the web",
     }].map((row) => publish(row));
   yield { event: "card", rows, shape: "plain" };
-  const spoken = await speak({
-    userMessage: input.message,
-    now: now.toISOString(),
-    timeZone: input.timeZone,
-    rows: rows.map((row) => ({
+  // Identity / greetings: code writes the reply (zero LLM). Open chat may use the speaker.
+  const scripted = math != null
+    ? templateSummary(rows.map((row) => ({
       id: row.id,
       entity: row.entity,
       attribute: row.attribute,
       value: row.value,
       quote: "",
       sourceUrl: "",
-    })),
-    notes: ["No web evidence. Do not invent a source."],
-    complete: (messages) => deps.complete("speaker", messages),
-  });
-  const fallback = intent === "meta"
-    ? "Cortex keeps claims with a shelf life. I confirm a claim only after checking its page on this turn."
-    : math != null
-      ? templateSummary(rows.map((row) => ({
-        id: row.id,
-        entity: row.entity,
-        attribute: row.attribute,
-        value: row.value,
-        quote: "",
-        sourceUrl: "",
-      })))
-      : "I can answer that without searching the web.";
-  const text = spoken.degraded ? fallback : spoken.text;
-  if (spoken.degraded) yield { event: "degraded", reason: BUSY };
+    })))
+    : chatReply(input.message, intent);
+  const useScript = intent === "meta" || isIdentityOrChat(input.message) || math != null;
+  let text = scripted;
+  if (!useScript) {
+    const spoken = await speak({
+      userMessage: input.message,
+      now: now.toISOString(),
+      timeZone: input.timeZone,
+      rows: [],
+      notes: [
+        "This is small talk, not a web question. Answer briefly as Cortex.",
+        "Do not invent facts, URLs, or citations. No search was run.",
+      ],
+      complete: (messages) => deps.complete("speaker", messages),
+    });
+    text = spoken.degraded ? scripted : spoken.text;
+    if (spoken.degraded) yield { event: "degraded", reason: BUSY };
+  }
   yield { event: "token", text };
   const memory = persistTurn(input, deps, intent, input.message, text, [], now, { outcome: "chat" });
   yield { event: "done", text, shape: "plain", checkedAt: now.toISOString(), userTurnId: memory.userTurnId, assistantTurnId: memory.assistantTurnId };

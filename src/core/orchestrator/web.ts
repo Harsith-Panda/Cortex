@@ -1,5 +1,6 @@
 import type { CortexEvent } from "../../shared/events";
 import { filterQuery } from "../airlock/filter";
+import { pastPrivateText, webTerms } from "../airlock/provenance";
 import { compareAnswers } from "../answer/compare";
 import { citationsIn } from "../answer/guard";
 import { selectPassages, type Evidence, type Passage } from "../answer/passages";
@@ -7,7 +8,7 @@ import { looksUnanswered, onTopic } from "../answer/quality";
 import { writeAnswer } from "../answer/write";
 import { locateEvidence, looksJsOnly } from "../freshness/region";
 import { classifyVolatility, isLiveQuestion } from "../freshness/volatility";
-import { nextAssistantTurn, pastUserText, topicHistory } from "../ledger/list";
+import { nextAssistantTurn, topicHistory } from "../ledger/list";
 import { topicTerms, type Outcome } from "../ledger/recall";
 import { htmlToText } from "../reader/text";
 import { fetchPage } from "../../search/fetch";
@@ -64,9 +65,12 @@ export async function* webAnswer(
 
   if (hits.length === 0) {
     const planned = planQueries(question, options.context, options.routed, live, now, input.timeZone);
-    const past = pastUserText(deps.db, input.threadId);
+    // Whitelist only what the user typed this turn (plus the resolved question). Prior chat
+    // context may still shape the planned query string, but past-only private words are stripped.
+    const past = pastPrivateText(deps.db);
+    const publicTerms = webTerms(deps.db);
     const filtered = planned.map((query) => {
-      const clean = filterQuery(query.query, `${options.context ?? ""} ${message} ${question}`, past, []);
+      const clean = filterQuery(query.query, `${message} ${question}`, past, publicTerms);
       return { ...query, query: clean.query, removed: clean.removed };
     });
     const removed = filtered.flatMap((query) => query.removed);

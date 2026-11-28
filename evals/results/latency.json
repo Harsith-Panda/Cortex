@@ -1,0 +1,53 @@
+{
+  "suite": "latency",
+  "mode": "synthetic",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v22.20.0"
+  },
+  "caveats": [
+    "Measured with scripted search/LLM doubles and a local fixture server — not live network or Groq latency.",
+    "Use these as harness overhead baselines; live numbers will be higher."
+  ],
+  "startedAt": "2026-11-28T13:52:27.317Z",
+  "finishedAt": "2026-11-28T13:52:27.317Z",
+  "passes": 3,
+  "scenarios": [
+    {
+      "label": "chat",
+      "n": 3,
+      "medianCardMs": 0,
+      "medianFirstTokenMs": 34,
+      "medianTotalMs": 34
+    },
+    {
+      "label": "fresh_search",
+      "n": 3,
+      "medianCardMs": 0,
+      "medianFirstTokenMs": 4,
+      "medianTotalMs": 4
+    },
+    {
+      "label": "recheck_no_change",
+      "n": 3,
+      "medianCardMs": 2,
+      "medianFirstTokenMs": 2,
+      "medianTotalMs": 2
+    },
+    {
+      "label": "recheck_with_change",
+      "n": 3,
+      "medianCardMs": 2,
+      "medianFirstTokenMs": 2,
+      "medianTotalMs": 2
+    },
+    {
+      "label": "shortlist_recheck",
+      "n": 3,
+      "medianCardMs": 0,
+      "medianFirstTokenMs": 0,
+      "medianTotalMs": 3
+    }
+  ]
+}
