@@ -7,7 +7,7 @@ import { memoryStats } from "../src/core/ledger/list";
 import { looksUnanswered, onTopic } from "../src/core/answer/quality";
 import { handleTurn } from "../src/core/orchestrator/turn";
 import { heuristicIntent } from "../src/core/router/intent";
-import { followupQuery } from "../src/core/router/followup";
+import { followupQuery, planFollowup } from "../src/core/router/followup";
 import { memoryAsk, statedFact, subjectText } from "../src/core/router/memory";
 import type { Clock } from "../src/core/time/clock";
 import type { FetchDeps } from "../src/search/fetch";
@@ -60,6 +60,13 @@ describe("intent: search by default, memory only on a memory cue", () => {
     ["what about the price?", "followup"],
     ["tell me more", "followup"],
     ["Who is he?", "followup"],
+    ["of what?", "followup"],
+    ["of what", "followup"],
+    ["for which year are you speaking about previously?", "followup"],
+    ["which year were you talking about?", "followup"],
+    ["what do you mean?", "followup"],
+    ["why?", "followup"],
+    ["how so?", "followup"],
     // small talk and the agent
     ["hello", "chat"],
     ["thanks!", "chat"],
@@ -96,6 +103,14 @@ describe("follow-ups", () => {
     // another attribute of the same thing: the two are joined by the caller
     expect(followupQuery("Neon pricing", "what about the price?")).toBeNull();
     expect(followupQuery("Delhi weather", "tell me more")).toBeNull();
+  });
+
+  it("classifies clarify vs swap vs extend", () => {
+    expect(planFollowup("future of the tech industry", "of what?")).toEqual({ kind: "clarify" });
+    expect(planFollowup("future of the tech industry", "for which year are you speaking about previously?")).toEqual({ kind: "clarify" });
+    expect(planFollowup("Delhi weather", "and in Mumbai?")).toEqual({ kind: "swap", query: "Mumbai weather" });
+    expect(planFollowup("Neon pricing", "what about the price?")).toEqual({ kind: "extend" });
+    expect(planFollowup(null, "of what?")).toBeNull();
   });
 });
 
@@ -176,6 +191,78 @@ describe("old rows", () => {
     expect(backfillMemory(db)).toEqual({ retagged: 1, discarded: 1 });
     expect(memoryStats(db)).toMatchObject({ questions: 1, unanswered: 1, facts: 0 });
     expect(backfillMemory(db)).toEqual({ retagged: 0, discarded: 0 });
+  });
+});
+
+describe("conversation flow", () => {
+  it("answers 'of what?' and 'which year… previously?' from the previous reply, without searching", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    const first = search("AI will reshape the tech industry over the next five years through 2030.");
+    await run(db, clock, "what do you think about the future of the tech industry?", first, speaker(), "flow");
+    clock.advance(60_000);
+
+    const yearProbe = search("In February 2019 something happened.");
+    const year = await run(db, clock, "for which year are you speaking about previously?", yearProbe, speaker(), "flow");
+    expect(yearProbe.calls).toBe(0);
+    expect(intentOf(year)).toBe("followup");
+    expect(doneText(year).toLowerCase()).not.toContain("2019");
+    expect(doneText(year)).toMatch(/2030|five years|next/i);
+    expect(workLog(year).memoryNote ?? "").toContain("continuing");
+
+    clock.advance(60_000);
+    const ofProbe = search("Of is a preposition that shows a relationship.");
+    const ofWhat = await run(db, clock, "of what?", ofProbe, speaker(), "flow");
+    expect(ofProbe.calls).toBe(0);
+    expect(intentOf(ofWhat)).toBe("followup");
+    expect(doneText(ofWhat).toLowerCase()).not.toContain("preposition");
+    expect(doneText(ofWhat).toLowerCase()).toMatch(/tech|industry|ai|year|2030|five/);
+  });
+
+  it("keeps the root topic across several clarify hops", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const clock = mutableClock(START);
+    // Speaker that can answer clarify from the conversation thread / root answer.
+    const smart = async (role: "router" | "reader" | "speaker", messages: Array<{ content: string }> = []) => {
+      if (role !== "speaker") return { ok: false as const };
+      const blob = messages.map((message) => message.content).join("\n");
+      if (/about which topic|about what/i.test(blob) && /tech industry|future of the tech/i.test(blob)) {
+        return { ok: true as const, text: "The topic is the future of the tech industry [1]" };
+      }
+      if (/which year|what year|speaking about/i.test(blob) && /2030|five years/i.test(blob)) {
+        return { ok: true as const, text: "The years in view are the next five years through 2030 [1]" };
+      }
+      const line = messages.at(-1)?.content.match(/\[1\] ([^\n]+)/)?.[1];
+      return line ? { ok: true as const, text: `${line} [1]` } : { ok: false as const };
+    };
+    await run(
+      db,
+      clock,
+      "what do you think about the future of the tech industry?",
+      search("AI will reshape the tech industry over the next five years through 2030."),
+      smart,
+      "flow2",
+    );
+    clock.advance(60_000);
+    const year = await run(db, clock, "what year does the previous convo is speaking about?", search("2023 report"), smart, "flow2");
+    expect(searchCalls(year)).toBe(0);
+    expect(doneText(year)).toMatch(/2030|five years/i);
+    expect(doneText(year)).toContain("future of the tech industry");
+
+    clock.advance(60_000);
+    const topic = await run(db, clock, "about which topic?", search("unrelated"), smart, "flow2");
+    expect(searchCalls(topic)).toBe(0);
+    expect(doneText(topic).toLowerCase()).toMatch(/tech industry|future/);
+    expect(doneText(topic).toLowerCase()).not.toContain("do not specify");
+    expect(doneText(topic)).toContain("Continuing from “what do you think about the future of the tech industry?”");
+
+    clock.advance(60_000);
+    const refers = await run(db, clock, "about what the year 2023 refers?", search("unrelated"), smart, "flow2");
+    expect(searchCalls(refers)).toBe(0);
+    // Still anchored on the root, even though 2023 was never in the root answer.
+    expect(doneText(refers)).toContain("Continuing from “what do you think about the future of the tech industry?”");
   });
 });
 
@@ -349,6 +436,11 @@ function doneText(events: CortexEvent[]): string {
 function intentOf(events: CortexEvent[]): string {
   const intent = events.find((event) => event.event === "intent");
   return intent && intent.event === "intent" ? intent.intent : "";
+}
+
+function searchCalls(events: CortexEvent[]): number {
+  const log = events.find((event) => event.event === "work_log");
+  return log && log.event === "work_log" ? log.queries.length : -1;
 }
 
 function workLog(events: CortexEvent[]) {

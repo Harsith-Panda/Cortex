@@ -323,10 +323,15 @@ export function memoryLine(log: WorkLogItem): string {
 function splitLead(text: string): { lead: string; body: string } {
   const trimmed = text.trim();
   if (!trimmed) return { lead: "", body: "" };
-  const breakAt = trimmed.search(/\n\n|\. /);
-  if (breakAt < 0 || breakAt > 180) return { lead: trimmed, body: "" };
-  const end = trimmed[breakAt] === "." ? breakAt + 1 : breakAt;
-  return { lead: trimmed.slice(0, end).trim(), body: trimmed.slice(end).trim() };
+  const breakAt = trimmed.search(/\n\n|\n|\. /);
+  if (breakAt >= 0 && breakAt <= 180) {
+    const end = trimmed[breakAt] === "." ? breakAt + 1 : breakAt;
+    return { lead: trimmed.slice(0, end).trim(), body: trimmed.slice(end).trim() };
+  }
+  if (trimmed.length > 220 || /\s\*\s+\*\*/.test(trimmed)) {
+    return { lead: "", body: trimmed };
+  }
+  return { lead: trimmed, body: "" };
 }
 
 function tiltOf(id: string): number {

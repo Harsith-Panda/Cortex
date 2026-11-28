@@ -452,12 +452,59 @@ button:focus-visible,
   color: var(--foreground);
 }
 
-.user-line {
-  margin: 0;
-  padding: 7px 12px;
+.user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
   border-left: 2px solid var(--ring);
   background: color-mix(in oklch, var(--card) 75%, transparent);
   border-radius: 0 4px 4px 0;
+}
+
+.user-line {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 0.55;
+  transition: opacity 140ms ease;
+}
+
+.user-row:hover .user-actions,
+.user-row:focus-within .user-actions {
+  opacity: 1;
+}
+
+.user-action {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.user-action:hover {
+  color: var(--foreground);
+  border-color: var(--border);
+  background: var(--secondary);
+}
+
+.user-action svg {
+  width: 14px;
+  height: 14px;
 }
 
 .lead {

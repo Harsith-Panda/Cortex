@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { INTENTS, type Intent } from "../ledger/recall";
 import { asksRecheck } from "../freshness/zone";
+import { isFollowup } from "./followup";
 import { memoryAsk } from "./memory";
 
 export const routerSchema = z
@@ -30,10 +31,6 @@ const META = /\b(who are you|what are you|what can you do|how do you work|what i
 const GREETING = /^(hi|hello|hey|yo|thanks|thank you|thx|good (?:morning|evening|afternoon)|bye)\b[\s!.,?]*$/i;
 const REWRITE = /\b(rewrite|rephrase)\b/i;
 const MATH = /^\s*\d+\s*[+\-*/]\s*\d+\s*$/;
-/** "and in Mumbai?", "what about the price", "tell me more". These continue the previous question of the chat. */
-const FOLLOWUP = /^(?:and|also|what about|how about|what else|tell me more|more|go on|elaborate|expand|same (?:for|question)|compare (?:it|that|this|them)|what of)\b/i;
-const PRONOUN = /\b(?:its|that|this|they|them|those|these|he|him|she|her|there)\b/i;
-
 /**
  * Pure code. Search is the default: anything that is not clearly about the chat itself,
  * small talk, or a continuation is a web question. The router model is not asked, because
@@ -51,10 +48,8 @@ export function heuristicIntent(text: string, datePhrases: string[] = []): Route
     return { intent: "chat", confidence: 0.9, queries: [] };
   }
   if (asksRecheck(trimmed) || /\bshortlisted\b/i.test(trimmed)) return { intent: "recheck", confidence: 0.9, queries: [] };
-  const words = trimmed.split(/\s+/).length;
-  if ((FOLLOWUP.test(trimmed) && words <= 14) || (PRONOUN.test(trimmed) && words <= 6)) {
-    return { intent: "followup", confidence: 0.85, queries: [] };
-  }
+  // Continuations before "fresh": "of what?", "which year were you speaking about?", "and in Mumbai?".
+  if (isFollowup(trimmed)) return { intent: "followup", confidence: 0.9, queries: [] };
   return { intent: "fresh", confidence: 0.9, queries: [] };
 }
 

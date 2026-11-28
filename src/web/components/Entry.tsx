@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { answerMotionMs, countWords, narrativeTiming } from "../lib/motion";
-import { Markdown, RevealWords } from "../lib/markdown";
+import { InlineMarkdown, Markdown } from "../lib/markdown";
 import type { EntryView } from "../lib/present";
 import { AirlockNotice } from "./AirlockNotice";
 import { NoRecord } from "./NoRecord";
@@ -80,7 +80,7 @@ export function Entry({
         ) : null}
         {showLead ? (
           <h3 className="lead">
-            <RevealWords text={view.lead} stepMs={timing.stepMs} fadeMs={timing.fadeMs} skipped={skipped || reduced} />
+            <InlineMarkdown text={view.lead} sources={view.sources} stepMs={timing.stepMs} fadeMs={timing.fadeMs} skipped={skipped || reduced} />
           </h3>
         ) : null}
         {view.readings.map((line) => <p key={line} className="reading">{line}</p>)}

@@ -27,6 +27,8 @@ export function checkAnswer(args: {
   userMessage: string;
   /** Today's date parts, so "as of 28 November 2026" is allowed. */
   today: string;
+  /** Previous assistant reply, when the user is clarifying what was just said. */
+  earlierAnswer?: string;
 }): GuardResult {
   const text = args.text.trim();
   if (text.length === 0) return { ok: false, reason: "The answer was empty." };
@@ -49,6 +51,7 @@ export function checkAnswer(args: {
   const allowed = new Set(numbersIn([
     args.userMessage,
     args.today,
+    args.earlierAnswer ?? "",
     ...args.passages.map((passage) => passage.text),
   ].join("\n")));
   const body = text.replace(CITATION, " ").replace(LIST_MARKER, " ");

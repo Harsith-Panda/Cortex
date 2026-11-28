@@ -6,6 +6,12 @@ export type Comparison =
   | { kind: "different"; now: string[]; then: string[] };
 
 /** Capitalised words that start sentences or are filler. They are not names. */
+const COMMON = new Set([
+  "key", "keys", "recent", "overall", "better", "ongoing", "future", "growth", "force", "forces", "driver",
+  "drivers", "role", "roles", "industry", "tech", "technology", "answer", "source", "sources", "today",
+  "year", "years", "month", "week", "day", "data", "report", "market", "company", "companies",
+]);
+
 const NOT_NAMES = new Set([
   "a", "after", "also", "although", "an", "and", "are", "as", "at", "based", "because", "before", "but", "by",
   "currently", "according", "for", "from", "he", "her", "here", "his", "however", "i", "if", "in", "is", "it",
@@ -27,7 +33,9 @@ export function factsIn(text: string): string[] {
     const words = match[0].replace(/[.'’-]+$/g, "").split(/\s+/);
     while (words.length > 0 && NOT_NAMES.has((words[0] ?? "").toLowerCase())) words.shift();
     const name = words.join(" ").toLowerCase();
-    if (name.length >= 3) facts.add(name);
+    // One capitalised filler ("Key", "Recent") is noise. A real name has two words, or is long enough to be a proper noun.
+    if (words.length >= 2 && name.length >= 5) facts.add(name);
+    else if (words.length === 1 && name.length >= 5 && !NOT_NAMES.has(name) && !COMMON.has(name)) facts.add(name);
   }
   return [...facts];
 }

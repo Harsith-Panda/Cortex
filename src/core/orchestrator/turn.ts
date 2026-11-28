@@ -3,16 +3,17 @@ import type { ChatMessage } from "../../llm/types";
 import type { FetchDeps } from "../../search/fetch";
 import type { SearchClient } from "../../search/tavily";
 import type { CortexEvent } from "../../shared/events";
-import { askText, claimsMatching, lastAnsweredTurn, latestUserStatement, userTurnBefore } from "../ledger/list";
+import { askText, claimsMatching, conversationAnchor, lastAnsweredTurn, latestUserStatement, userTurnBefore } from "../ledger/list";
 import { insertTurn, topicTerms, topicOverlap } from "../ledger/recall";
 import { isLiveQuestion } from "../freshness/volatility";
 import { heuristicIntent } from "../router/intent";
-import { followupQuery } from "../router/followup";
+import { planFollowup } from "../router/followup";
 import { memoryAsk, statedFact, subjectTerms, subjectText } from "../router/memory";
 import type { Clock } from "../time/clock";
 import { resolveTimePhrase } from "../time/resolve";
 import { chatTurn, narrate } from "./narrate";
 import { persistTurn } from "./persist";
+import { clarifyAnswer } from "./clarify";
 import { webAnswer } from "./web";
 import { recallTurn, rememberedQuestion } from "./recall";
 import { emptyWorkLog, probeRows, researchGaps, since, stampStage } from "./research";
@@ -93,10 +94,23 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
 
   // Any factual question is answered from a web search made this turn. Memory only adds "what I said before".
   if (routed.intent === "fresh" || routed.intent === "followup") {
-    const previous = routed.intent === "followup" ? lastAnsweredTurn(deps.db, input.threadId) : null;
-    const earlier = previous ? askText(previous) : undefined;
-    const swapped = earlier ? followupQuery(earlier, message) : null;
-    yield* webAnswer(input, deps, now, swapped ? { routed, question: swapped } : { routed, context: earlier });
+    if (routed.intent === "followup") {
+      const anchor = conversationAnchor(deps.db, input.threadId);
+      const root = anchor ? askText(anchor) : null;
+      const plan = planFollowup(root, message);
+      if (anchor && plan?.kind === "clarify") {
+        yield* clarifyAnswer(input, deps, now, anchor);
+        return;
+      }
+      if (anchor && plan?.kind === "swap") {
+        yield* webAnswer(input, deps, now, { routed, question: plan.query });
+        return;
+      }
+      // extend: search with the root subject as context so the thread stays on topic.
+      yield* webAnswer(input, deps, now, { routed, context: root ?? undefined });
+      return;
+    }
+    yield* webAnswer(input, deps, now, { routed });
     return;
   }
 

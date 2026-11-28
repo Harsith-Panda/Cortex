@@ -48,7 +48,8 @@ function Block({
   fadeMs: number;
   skipped: boolean;
 }) {
-  const lines = block.split("\n");
+  const normalized = block.replace(/\s+\*\s+(?=\*\*)/g, "\n* ");
+  const lines = normalized.split("\n");
   const intro: string[] = [];
   const items: string[] = [];
   for (const line of lines) {
@@ -120,6 +121,25 @@ function words(
       </span>
     );
   });
+}
+
+export function InlineMarkdown({
+  text,
+  sources,
+  stepMs = 0,
+  fadeMs = 0,
+  skipped = false,
+  startAt = 0,
+}: {
+  text: string;
+  sources: SourceView[];
+  stepMs?: number;
+  fadeMs?: number;
+  skipped?: boolean;
+  startAt?: number;
+}) {
+  const clock = { n: startAt };
+  return <>{inline(text, sources, clock, stepMs, fadeMs, skipped)}</>;
 }
 
 export function RevealWords({

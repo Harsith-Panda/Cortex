@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { Activity, Library, Moon, PanelLeft, SquarePen, Sun } from "lucide-react";
+import { Activity, Check, Copy, Library, Moon, PanelLeft, Pencil, SquarePen, Sun } from "lucide-react";
 import { systemClock } from "../../core/time/clock";
 import { ledgerCaption } from "../lib/caption";
 import { fixtureReply, type FixtureKind } from "../lib/fixture";
@@ -293,14 +293,39 @@ function ToolButton({ label, icon, onClick, pressed }: { label: string; icon: Re
 }
 
 function UserLine({ turn }: { turn: { text: string; at: string } }) {
+  const [copied, setCopied] = useState(false);
   const clock = gutterClock(turn.at, timeZone());
+
+  function onCopy() {
+    void navigator.clipboard?.writeText(turn.text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    }).catch(() => undefined);
+  }
+
   return (
     <article className="entry user-entry">
       <div className="entry-gutter">
         <p className="entry-time">{clock.time}</p>
         <p className="entry-zone">{clock.zone}</p>
       </div>
-      <p className="user-line">{turn.text}</p>
+      <div className="user-row">
+        <p className="user-line">{turn.text}</p>
+        <div className="user-actions">
+          <button type="button" className="user-action" aria-label="Edit prompt" title="Edit prompt">
+            <Pencil />
+          </button>
+          <button
+            type="button"
+            className="user-action"
+            aria-label={copied ? "Copied" : "Copy prompt"}
+            title={copied ? "Copied" : "Copy prompt"}
+            onClick={onCopy}
+          >
+            {copied ? <Check /> : <Copy />}
+          </button>
+        </div>
+      </div>
     </article>
   );
 }

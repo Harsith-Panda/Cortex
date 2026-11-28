@@ -344,6 +344,53 @@ export function lastAnsweredTurn(db: DatabaseSync, threadId: string): ListedTurn
     .find((turn) => turn.provenance === "user" || turn.outcome === "answered" || (turn.outcome === null && turn.intent !== "followup")) ?? null;
 }
 
+/**
+ * The root question of the current chat flow. Clarify/follow-up turns point at it via `resolved`.
+ * "about which topic?" after "what year…?" still lands on the original "future of tech" ask, not the year ask.
+ */
+export function conversationAnchor(db: DatabaseSync, threadId: string): ListedTurn | null {
+  const latest = lastAnsweredTurn(db, threadId);
+  if (!latest) return null;
+  if (latest.intent !== "followup" && latest.intent !== "recall") return latest;
+  const target = askText(latest);
+  if (!target || target === latest.text) {
+    // Follow-up without a resolved root: walk back to the newest non-followup answered ask.
+    const rows = db.prepare("SELECT * FROM turns WHERE thread_id = ? AND role = 'user' ORDER BY id DESC LIMIT 40").all(threadId) as TurnRow[];
+    return rows.map(mapTurn).filter(isRememberable).find((turn) =>
+      turn.intent !== "followup" && turn.intent !== "recall" && (turn.outcome === "answered" || turn.outcome === null || turn.provenance === "user"),
+    ) ?? latest;
+  }
+  const rows = db.prepare("SELECT * FROM turns WHERE thread_id = ? AND role = 'user' ORDER BY id DESC LIMIT 80").all(threadId) as TurnRow[];
+  const match = rows.map(mapTurn).find((turn) => (turn.text === target || askText(turn) === target) && turn.intent !== "followup");
+  if (match && match.intent !== "followup") return match;
+  return rows.map(mapTurn).filter(isRememberable).find((turn) =>
+    turn.intent !== "followup" && turn.intent !== "recall" && (turn.outcome === "answered" || turn.outcome === null),
+  ) ?? latest;
+}
+
+export type ThreadBeat = { role: "user" | "assistant"; text: string };
+
+/** Newest-last beats of this chat, for the speaker. Clarify uses the whole recent flow, not one hop. */
+export function threadBeats(db: DatabaseSync, threadId: string, limit = 8): ThreadBeat[] {
+  const rows = db
+    .prepare("SELECT role, text, intent, outcome FROM turns WHERE thread_id = ? AND role IN ('user', 'assistant') ORDER BY id DESC LIMIT ?")
+    .all(threadId, limit * 2) as Array<{ role: "user" | "assistant"; text: string; intent: string | null; outcome: string | null }>;
+  return rows
+    .reverse()
+    .filter((row) => row.intent !== "recall" && row.outcome !== "recall" && row.outcome !== "chat")
+    .map((row) => ({ role: row.role, text: stripThreadMeta(row.text) }))
+    .filter((beat) => beat.text.length > 0)
+    .slice(-limit);
+}
+
+function stripThreadMeta(text: string): string {
+  return text
+    .replace(/\n*You asked this before[\s\S]*$/m, "")
+    .replace(/\n*Continuing from[\s\S]*$/m, "")
+    .replace(/\n*As of [^\n]+/g, "")
+    .trim();
+}
+
 /** The subject words of a stored question: its topic key, or the key of its text for rows written before keys existed. */
 export function turnKey(turn: ListedTurn): string {
   return turn.topicKey ?? topicKey(turn.resolved ?? turn.text);
