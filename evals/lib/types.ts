@@ -20,6 +20,8 @@ export type EvalCase = {
   title: string;
   layer: CaseResult["layer"];
   run: () => Promise<Check[]> | Check[];
+  /** Optional runtime evidence (transcripts, hashes, timings) recorded after the run. */
+  meta?: () => Record<string, unknown>;
 };
 
 export type SuiteResult = {

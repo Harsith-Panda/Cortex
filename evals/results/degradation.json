@@ -1,8 +1,8 @@
 {
   "suite": "degradation",
   "mode": "replay",
-  "startedAt": "2026-11-28T16:33:20.008Z",
-  "finishedAt": "2026-11-28T16:33:20.015Z",
+  "startedAt": "2026-11-28T17:47:25.656Z",
+  "finishedAt": "2026-11-28T17:47:25.664Z",
   "passed": 3,
   "failed": 0,
   "cases": [
@@ -38,7 +38,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 2
     },
     {
       "id": "D03-chitchat-without-llm",

@@ -1,0 +1,377 @@
+{
+  "suite": "latency-live",
+  "mode": "live",
+  "startedAt": "2026-11-28T17:42:53.579Z",
+  "finishedAt": "2026-11-28T17:43:32.598Z",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v22.20.0"
+  },
+  "providers": {
+    "llm": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b"
+    ],
+    "search": "tavily"
+  },
+  "caveats": [
+    "Real Groq/Tavily calls against the live web; no replay doubles.",
+    "Card/first-token times are measured when the SSE event arrives; total includes the whole turn.",
+    "Free-tier latency is noisy; these are observed samples, not a benchmark claim."
+  ],
+  "passes": 2,
+  "scenarios": [
+    {
+      "label": "chat",
+      "n": 2,
+      "medianCardMs": null,
+      "medianFirstTokenMs": 3784,
+      "medianTotalMs": 3785,
+      "samples": [
+        {
+          "cardMs": null,
+          "firstTokenMs": 4957,
+          "totalMs": 4958,
+          "at": "2026-11-28T17:42:58.538Z",
+          "llmCalls": 2,
+          "searchCalls": 1
+        },
+        {
+          "cardMs": null,
+          "firstTokenMs": 2611,
+          "totalMs": 2612,
+          "at": "2026-11-28T17:43:01.152Z",
+          "llmCalls": 1,
+          "searchCalls": 1
+        }
+      ]
+    },
+    {
+      "label": "fresh_search",
+      "n": 2,
+      "medianCardMs": null,
+      "medianFirstTokenMs": 4198,
+      "medianTotalMs": 4200,
+      "samples": [
+        {
+          "cardMs": null,
+          "firstTokenMs": 2045,
+          "totalMs": 2048,
+          "at": "2026-11-28T17:43:03.203Z",
+          "llmCalls": 1,
+          "searchCalls": 1
+        },
+        {
+          "cardMs": null,
+          "firstTokenMs": 6350,
+          "totalMs": 6352,
+          "at": "2026-11-28T17:43:09.558Z",
+          "llmCalls": 1,
+          "searchCalls": 1
+        }
+      ]
+    },
+    {
+      "label": "recheck",
+      "n": 2,
+      "medianCardMs": 4,
+      "medianFirstTokenMs": 2186,
+      "medianTotalMs": 2188,
+      "samples": [
+        {
+          "cardMs": 4,
+          "firstTokenMs": 2743,
+          "totalMs": 2745,
+          "at": "2026-11-28T17:43:15.913Z",
+          "llmCalls": 2,
+          "searchCalls": 1
+        },
+        {
+          "cardMs": 4,
+          "firstTokenMs": 1628,
+          "totalMs": 1631,
+          "at": "2026-11-28T17:43:20.304Z",
+          "llmCalls": 2,
+          "searchCalls": 1
+        }
+      ],
+      "warmup": {
+        "prompt": "What does Neon Launch cost?",
+        "answer": "Neon Launch’s price varies by the product being referenced:\n\n- **Nonprofit website service (Neon One)** – $49 per month [1].  \n- **Neon cloud‑database “Launch” tier** – reported as $19 per month [2] **and** $73.16 per month [4].\n\nThe two cloud‑database figures conflict.\n\nAs of Sat 28 Nov, 23:13.",
+        "timings": {
+          "cardMs": null,
+          "firstTokenMs": 3603,
+          "totalMs": 3606
+        },
+        "intents": [
+          {
+            "intent": "fresh",
+            "confidence": 0.9
+          }
+        ],
+        "timeReadings": [],
+        "cards": [],
+        "sources": [
+          {
+            "n": 1,
+            "url": "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+            "domain": "finance.yahoo.com",
+            "kind": "page",
+            "checkedAt": "2026-11-28T17:43:09.561Z",
+            "party": "none",
+            "quote": "Neon Launch gives new nonprofits a head start with a professionally designed website, integrated donation tools, and personalized onboarding—all for just $49/month."
+          },
+          {
+            "n": 2,
+            "url": "https://medium.com/@alexeylark/neon-does-going-serverless-solve-fixed-expenses-for-postgres-b54786af3f40",
+            "domain": "medium.com",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:09.561Z",
+            "party": "third",
+            "quote": "Paid Tier “Launch” — comes at $19, has up to 4 vCPU and 16 GB RAM, with 300 vCPU-hours included in the plan monthly."
+          },
+          {
+            "n": 3,
+            "url": "https://www.jetadmin.io/blog/neon-pricing",
+            "domain": "jetadmin.io",
+            "kind": "page",
+            "checkedAt": "2026-11-28T17:43:09.561Z",
+            "party": "none",
+            "quote": "Neon Pricing 2026: Plans, Costs & Limits"
+          },
+          {
+            "n": 4,
+            "url": "https://makerkit.dev/pricing-calculator/neon",
+            "domain": "makerkit.dev",
+            "kind": "page",
+            "checkedAt": "2026-11-28T17:43:09.561Z",
+            "party": "none",
+            "quote": "Same workload, all databases Estimated monthly cost — sorted cheapest first Convex Professional $ 35.00 /mo Supabase Pro $ 41.50 /mo Xata Xata Cloud $ 45.28 /mo PlanetScale Postgres $ 60.25 /mo Neon Launch $ 73.16 /mo Convex uses per-seat p"
+          },
+          {
+            "n": 5,
+            "url": "https://rafftechnologies.com/learn/compare/neon-alternative",
+            "domain": "rafftechnologies.com",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:09.561Z",
+            "party": "third",
+            "quote": "On the Launch plan, compute is $0.106 per CU-hour (1 CU is about 4 GB of memory), storage is $0.35 per GB-month of data and egress past 500 GB is $0.10/GB."
+          },
+          {
+            "n": 6,
+            "url": "https://neon.com/pricing",
+            "domain": "neon.com",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:09.561Z",
+            "party": "third",
+            "quote": "Object StorageImage 34Image 35 [...] Example: The Launch plan includes 10 branches per project."
+          },
+          {
+            "n": 7,
+            "url": "https://www.srvrlss.io/provider/neon",
+            "domain": "srvrlss.io",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:09.561Z",
+            "party": "third",
+            "quote": "[...] Neon has a $0 Free plan plus usage-based Launch and Scale plans."
+          },
+          {
+            "n": 8,
+            "url": "https://www.activepieces.com/blog/neon-pricing-2026-plans-free-tier-limits-and-costs",
+            "domain": "activepieces.com",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:09.561Z",
+            "party": "third",
+            "quote": "$121.38 a month is about what an always-on 100 GB database on Launch costs, and compute is most of it, so cost control requires managing compute."
+          }
+        ],
+        "workLog": {
+          "queries": [
+            "what does neon launch cost"
+          ],
+          "resultsRead": 8,
+          "fetched": [
+            "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+            "https://www.jetadmin.io/blog/neon-pricing",
+            "https://makerkit.dev/pricing-calculator/neon"
+          ],
+          "probes": [],
+          "dropped": 0,
+          "cacheHits": 0,
+          "stages": {
+            "ledgerMs": 0,
+            "probeMs": 0,
+            "searchMs": 977,
+            "readerMs": 1618,
+            "speakerMs": 986
+          },
+          "elapsedMs": 3601,
+          "memory": {
+            "outcome": "answered",
+            "saved": 4,
+            "replaced": 0,
+            "unchanged": 0,
+            "topic": "cost launch neon",
+            "userTurnId": 1,
+            "assistantTurnId": 2
+          }
+        },
+        "degraded": [],
+        "airlock": [],
+        "noRecord": []
+      }
+    },
+    {
+      "label": "shortlist_recheck",
+      "n": 2,
+      "medianCardMs": 2,
+      "medianFirstTokenMs": 3175,
+      "medianTotalMs": 3176,
+      "samples": [
+        {
+          "cardMs": 2,
+          "firstTokenMs": 2668,
+          "totalMs": 2669,
+          "at": "2026-11-28T17:43:25.792Z",
+          "llmCalls": 2,
+          "searchCalls": 1
+        },
+        {
+          "cardMs": 2,
+          "firstTokenMs": 3681,
+          "totalMs": 3682,
+          "at": "2026-11-28T17:43:32.598Z",
+          "llmCalls": 3,
+          "searchCalls": 1
+        }
+      ],
+      "warmup": {
+        "prompt": "Shortlist 5 CRM tools for a 20-person sales team.",
+        "answer": "Here are five CRM tools that fit a 20‑person sales team:\n\n- **Rework** – marketed for 20‑500 person groups needing a unified lead‑to‑close workflow in a single data model [1]  \n- **HubSpot CRM** – SMB‑friendly with a free tier, easy adoption for small teams [5]  \n- **Zoho CRM** – offers flexibility and a clean pipeline interface, good for teams that want ecosystem integrations [5][7]  \n- **Pipedrive** – visual sales pipeline with simple, transparent pricing (≈ $12 / user / month) [8]  \n- **Salesforce Sales Cloud** – enterprise‑grade leader for larger sales operations [5]\n\nThese options balance ease of adoption, feature depth, and scalability for a team of about 20 users.\n\nAs of Sat 28 Nov, 23:13.",
+        "timings": {
+          "cardMs": null,
+          "firstTokenMs": 2817,
+          "totalMs": 2817
+        },
+        "intents": [
+          {
+            "intent": "fresh",
+            "confidence": 0.9
+          }
+        ],
+        "timeReadings": [],
+        "cards": [],
+        "sources": [
+          {
+            "n": 1,
+            "url": "https://resources.rework.com/tools/crm/best-crm-software-2026",
+            "domain": "resources.rework.com",
+            "kind": "page",
+            "checkedAt": "2026-11-28T17:43:20.306Z",
+            "party": "none",
+            "quote": "If you're running a 20-500 person team with sales, marketing, and customer success touching shared workflows, and you want the lead-to-close lifecycle in one data model without stitching together five tools, put Rework on that two-tool shor"
+          },
+          {
+            "n": 2,
+            "url": "https://www.coffee.ai/articles/best-standalone-crm-small-teams",
+            "domain": "coffee.ai",
+            "kind": "page",
+            "checkedAt": "2026-11-28T17:43:20.306Z",
+            "party": "none",
+            "quote": "See Coffee’s Seat-Based Pricing Best Standalone CRM For Small Sales Teams USA: The 2026 Shortlist This list ranks standalone CRMs by how much manual data entry they still create for small US sales teams."
+          },
+          {
+            "n": 3,
+            "url": "https://reevo.ai/blog/sales-crm-tools",
+            "domain": "reevo.ai",
+            "kind": "page",
+            "checkedAt": "2026-11-28T17:43:20.306Z",
+            "party": "none",
+            "quote": "Best Sales CRM Tools at a Glance Prices are in USD per user or seat, per month, billed annually unless noted, from each vendor's pricing page as of November 2026."
+          },
+          {
+            "n": 4,
+            "url": "https://www.zite.com/blog/best-crm-software-for-small-business",
+            "domain": "zite.com",
+            "kind": "page",
+            "checkedAt": "2026-11-28T17:43:20.306Z",
+            "party": "none",
+            "quote": "If your team is under 10 people and you’ve outgrown a spreadsheet, Bigin is the cheapest, fastest way to a working CRM."
+          },
+          {
+            "n": 5,
+            "url": "https://ivristech.com/crm-software-examples",
+            "domain": "ivristech.com",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:20.306Z",
+            "party": "third",
+            "quote": "Common examples include HubSpot CRM (SMB-friendly, free tier), Salesforce Sales Cloud (enterprise leader), Zoho CRM (mid-market customization), Pipedrive (visual sales pipeline), Microsoft Dynamics 365 (Microsoft-ecosystem enterprises), and"
+          },
+          {
+            "n": 6,
+            "url": "https://www.insidesales.com/sales-management-software-and-crms",
+            "domain": "insidesales.com",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:20.306Z",
+            "party": "third",
+            "quote": "With SugarCRM, you can deliver great customer service, grow your sales, and run uncomplicated but effective marketing campaigns."
+          },
+          {
+            "n": 7,
+            "url": "https://www.youtube.com/watch?v=8lIyddD40as",
+            "domain": "youtube.com",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:20.306Z",
+            "party": "third",
+            "quote": "[0:48] My friends, a CRM is not only for big companies with large sales teams."
+          },
+          {
+            "n": 8,
+            "url": "https://www.saleswingsapp.com/sales-tools/shortlist-of-crms-for-small-teams",
+            "domain": "saleswingsapp.com",
+            "kind": "snippet",
+            "checkedAt": "2026-11-28T17:43:20.306Z",
+            "party": "third",
+            "quote": "With one main price listed ($12 per user per month) and a premium version for full Gmail sync, Pipedrive is one of the simpler priced software systems for sales teams."
+          }
+        ],
+        "workLog": {
+          "queries": [
+            "shortlist 5 crm tools for a 20-person sales team"
+          ],
+          "resultsRead": 8,
+          "fetched": [
+            "https://resources.rework.com/tools/crm/best-crm-software-2026",
+            "https://www.coffee.ai/articles/best-standalone-crm-small-teams",
+            "https://reevo.ai/blog/sales-crm-tools",
+            "https://www.zite.com/blog/best-crm-software-for-small-business"
+          ],
+          "probes": [],
+          "dropped": 0,
+          "cacheHits": 0,
+          "stages": {
+            "ledgerMs": 0,
+            "probeMs": 0,
+            "searchMs": 254,
+            "readerMs": 1312,
+            "speakerMs": 1207
+          },
+          "elapsedMs": 2814,
+          "memory": {
+            "outcome": "answered",
+            "saved": 1,
+            "replaced": 0,
+            "unchanged": 0,
+            "topic": "20 crm person sales shortlist team tools",
+            "userTurnId": 1,
+            "assistantTurnId": 2
+          }
+        },
+        "degraded": [],
+        "airlock": [],
+        "noRecord": []
+      }
+    }
+  ]
+}

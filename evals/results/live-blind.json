@@ -1,0 +1,2126 @@
+{
+  "suite": "live-blind",
+  "mode": "live",
+  "startedAt": "2026-11-28T17:48:33.336Z",
+  "finishedAt": "2026-11-28T17:49:12.834Z",
+  "passed": 12,
+  "failed": 0,
+  "cases": [
+    {
+      "id": "B01-neon-price",
+      "title": "Fresh price answer cites live evidence",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "Neon Launch is listed at **$15 per month** on the current pricing page [1]. However, a press release about the nonprofit"
+        },
+        {
+          "name": "searched",
+          "ok": true
+        },
+        {
+          "name": "cited",
+          "ok": true
+        },
+        {
+          "name": "numbers grounded in sources or ledger",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "elapsedMs": 3521,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "What does Neon Launch cost right now?",
+            "answer": "Neon Launch is listed at **$15 per month** on the current pricing page [1]. However, a press release about the nonprofit‑focused version of Neon Launch cites a price of **$49 per month** [3]. The two sources differ on the exact cost.\n\nAs of Sat 28 Nov, 23:18.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 3519,
+              "totalMs": 3520
+            },
+            "intents": [
+              {
+                "intent": "followup",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [
+              {
+                "phrase": "now",
+                "reading": "Reading 'now' as Sat 28 Nov 2026"
+              }
+            ],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://comparedge.com/tools/neon-db/pricing",
+                "domain": "comparedge.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:33.336Z",
+                "party": "third",
+                "quote": "Neon costs $15 to $31/mo as a typical starting spend as of July 8, 2026, across 3 plans, with a free tier."
+              },
+              {
+                "n": 2,
+                "url": "https://preprice.app/ai-costs/neon",
+                "domain": "preprice.app",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:33.336Z",
+                "party": "none",
+                "quote": "Last verified June 14, 2026·Official Neon pricing"
+              },
+              {
+                "n": 3,
+                "url": "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "domain": "finance.yahoo.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:33.336Z",
+                "party": "none",
+                "quote": "Neon Launch gives new nonprofits a head start with a professionally designed website, integrated donation tools, and personalized onboarding—all for just $49/month."
+              },
+              {
+                "n": 4,
+                "url": "https://www.usagepricing.com/blueprint/activity/neon-2026-10-02-free-plan-storage-doubled",
+                "domain": "usagepricing.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:33.336Z",
+                "party": "none",
+                "quote": "[...] Neon plans — Neon · published Oct 31, 2026neon.com/docs/introduction/plansPlans documentation · captured Oct 31, 2026Neon plans: Storage on the paid Launch and Scale plans has no hard size limit"
+              },
+              {
+                "n": 5,
+                "url": "https://www.developersdigest.tech/vector-databases/neon-pgvector",
+                "domain": "developersdigest.tech",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:33.336Z",
+                "party": "third",
+                "quote": "Neon allows installing the previous pgvector version, one behind the latest supported, per the page."
+              },
+              {
+                "n": 6,
+                "url": "https://www.rfp.wiki/cloud-computing/cloud-database-management-systems/neon",
+                "domain": "rfp.wiki",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:33.336Z",
+                "party": "third",
+                "quote": "Databricks announced its roughly $1B acquisition of Neon in 2025."
+              },
+              {
+                "n": 7,
+                "url": "https://solidgrowth.com/tools/neon",
+                "domain": "solidgrowth.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:33.336Z",
+                "party": "third",
+                "quote": "Neon is now part of Databricks and the product has grown beyond a database into a backend platform."
+              },
+              {
+                "n": 8,
+                "url": "https://finance.yahoo.com/news/neon-cloud-launches-india-ushering-121500025.html",
+                "domain": "finance.yahoo.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:33.336Z",
+                "party": "third",
+                "quote": "NEW DELHI, March 27, 2025 /PRNewswire/ -- Neon Cloud, a next-generation cloud computing platform, today announced its official launch in India, redefining the way businesses access and leverage cloud infrastructure."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "what does neon launch cost right now"
+              ],
+              "resultsRead": 8,
+              "fetched": [
+                "https://preprice.app/ai-costs/neon",
+                "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "https://www.usagepricing.com/blueprint/activity/neon-2026-10-02-free-plan-storage-doubled"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 1477,
+                "readerMs": 1060,
+                "speakerMs": 941
+              },
+              "elapsedMs": 3500,
+              "memory": {
+                "outcome": "answered",
+                "saved": 3,
+                "replaced": 0,
+                "unchanged": 0,
+                "topic": "cost launch neon now",
+                "userTurnId": 1,
+                "assistantTurnId": 2
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 1,
+        "llmCalls": 1,
+        "llmFailures": 0,
+        "queries": [
+          "what does neon launch cost right now"
+        ]
+      }
+    },
+    {
+      "id": "B02-crm-comparison",
+      "title": "Fresh comparison stays inside its sources",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "- HubSpot Starter: $20 per seat per month (billed monthly) [2]  \n- Pipedrive: $14 per seat per month [10]  \n\nHubSpot als"
+        },
+        {
+          "name": "searched",
+          "ok": true
+        },
+        {
+          "name": "cited",
+          "ok": true
+        },
+        {
+          "name": "numbers grounded in sources or ledger",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "elapsedMs": 4931,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "Compare HubSpot and Pipedrive starter pricing for a small sales team.",
+            "answer": "- HubSpot Starter: $20 per seat per month (billed monthly) [2]  \n- Pipedrive: $14 per seat per month [10]  \n\nHubSpot also offers limited‑time promotions of up to 65 % off the Starter plan for new customers [5].\n\nAs of Sat 28 Nov, 23:18.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 4930,
+              "totalMs": 4930
+            },
+            "intents": [
+              {
+                "intent": "fresh",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://meetergo.com/en/magazine/hubspot-pricing",
+                "domain": "meetergo.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "none",
+                "quote": "Featured in leading podcasts, he’s a recognized expert in SaaS, sales, and digital transformation Related Articles Continue reading on this topic View all articles Guides Zoom Pricing 2026: Real Costs for Solo and Small Teams Compare Zoom p"
+              },
+              {
+                "n": 2,
+                "url": "https://fluidcrm.io/blog/hubspot-vs-salesforce",
+                "domain": "fluidcrm.io",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "none",
+                "quote": "It is usable with no setup project, the free plan covers two people and Starter covers a small sales team for $20 a seat billed monthly."
+              },
+              {
+                "n": 3,
+                "url": "https://www.saasworthy.com/blog/hubspot-crm-pricing",
+                "domain": "saasworthy.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "third",
+                "quote": "Small businesses moving beyond basic CRM should look at Starter."
+              },
+              {
+                "n": 4,
+                "url": "https://www.hubspot.com/pricing/sales",
+                "domain": "hubspot.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "third",
+                "quote": "Image 3: SALES_PRODUCTS Hub Free Sales tools"
+              },
+              {
+                "n": 5,
+                "url": "https://www.hubspot.com/products/crm/starter",
+                "domain": "hubspot.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "third",
+                "quote": "[...] For a limited time, we’re offering new customers up to 65% off HubSpot’s Starter plan."
+              },
+              {
+                "n": 6,
+                "url": "https://finance.yahoo.com/news/heres-much-1000-investment-hubspot-133010282.html",
+                "domain": "finance.yahoo.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "third",
+                "quote": "Healthy net customer additions to the starter edition and pricing optimization boost net sales in the lower tier of the market spectrum."
+              },
+              {
+                "n": 7,
+                "url": "https://finance.yahoo.com/news/invested-1000-hubspot-decade-ago-123002255.html",
+                "domain": "finance.yahoo.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "third",
+                "quote": "HubSpot CRM is a free offering that features Contact Management, Salesforce Automation and Pipeline Reporting, among others."
+              },
+              {
+                "n": 8,
+                "url": "https://www.emailtooltester.com/en/crm/hubspot-review/pricing",
+                "domain": "emailtooltester.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "third",
+                "quote": "Pricing plans for Hubspot's Sales Hub range from affordable to very expensive [...] | Sales Hub Free trial | $0 a month."
+              },
+              {
+                "n": 9,
+                "url": "https://smbcompare.com/compare/crm-software/pipedrive-pricing",
+                "domain": "smbcompare.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "third",
+                "quote": "[...] The rule of thumb: HubSpot wins on price for a tiny team with a small list, or where you want marketing automation bundled rather than bolted on."
+              },
+              {
+                "n": 10,
+                "url": "https://helpcompare.com/tools/pipedrive",
+                "domain": "helpcompare.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:36.857Z",
+                "party": "third",
+                "quote": "For a small, deal-focused team, Pipedrive fits at $14/seat/mo with SSO on every plan, but if you handle health data, rule it out, because it doesn't support a HIPAA BAA."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "compare hubspot starter pricing for a small sales team",
+                "compare pipedrive starter pricing for a small sales team"
+              ],
+              "resultsRead": 10,
+              "fetched": [
+                "https://meetergo.com/en/magazine/hubspot-pricing",
+                "https://fluidcrm.io/blog/hubspot-vs-salesforce"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 722,
+                "readerMs": 2111,
+                "speakerMs": 1957
+              },
+              "elapsedMs": 4812,
+              "memory": {
+                "outcome": "answered",
+                "saved": 1,
+                "replaced": 0,
+                "unchanged": 0,
+                "topic": "compare hubspot pipedrive pricing sales small starter team",
+                "userTurnId": 3,
+                "assistantTurnId": 4
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 2,
+        "llmCalls": 2,
+        "llmFailures": 0,
+        "queries": [
+          "compare hubspot starter pricing for a small sales team",
+          "compare pipedrive starter pricing for a small sales team"
+        ]
+      }
+    },
+    {
+      "id": "B03-recheck-after-fresh",
+      "title": "Recheck after a stored answer uses probe or search",
+      "layer": "L4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "I don’t see any info about a Neon “Launch” price in the rows you provided—only details about the free plan and a general"
+        },
+        {
+          "name": "probe or search",
+          "ok": true
+        },
+        {
+          "name": "confirmed_live has live page proof",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "elapsedMs": 6963,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "What does Neon Launch cost?",
+            "answer": "Neon Launch isn’t quoted at a single price in the passages—different sources give different figures:\n\n- $49 per month for a nonprofit‑focused website package that includes a designed site, donation tools and onboarding [1]  \n- $73.16 per month listed in a 2026 pricing overview for the Neon database “Launch” plan [4]  \n- $19 per month for a “Launch” tier that provides 4 vCPU and 16 GB RAM in a cloud‑compute context [2]  \n\nSo the cost varies by product line and source. If you’re asking about the nonprofit website service, the $49 /mo figure applies; for the Neon database service, the price ranges from $19 to $73.16 /mo depending on the plan referenced.\n\nAs of Sat 28 Nov, 23:18.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 3604,
+              "totalMs": 3607
+            },
+            "intents": [
+              {
+                "intent": "fresh",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "domain": "finance.yahoo.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:41.788Z",
+                "party": "none",
+                "quote": "Neon Launch gives new nonprofits a head start with a professionally designed website, integrated donation tools, and personalized onboarding—all for just $49/month."
+              },
+              {
+                "n": 2,
+                "url": "https://medium.com/@alexeylark/neon-does-going-serverless-solve-fixed-expenses-for-postgres-b54786af3f40",
+                "domain": "medium.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:41.788Z",
+                "party": "third",
+                "quote": "Paid Tier “Launch” — comes at $19, has up to 4 vCPU and 16 GB RAM, with 300 vCPU-hours included in the plan monthly."
+              },
+              {
+                "n": 3,
+                "url": "https://www.jetadmin.io/blog/neon-pricing",
+                "domain": "jetadmin.io",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:41.788Z",
+                "party": "none",
+                "quote": "Neon Pricing 2026: Plans, Costs & Limits"
+              },
+              {
+                "n": 4,
+                "url": "https://makerkit.dev/pricing-calculator/neon",
+                "domain": "makerkit.dev",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:41.788Z",
+                "party": "none",
+                "quote": "Same workload, all databases Estimated monthly cost — sorted cheapest first Convex Professional $ 35.00 /mo Supabase Pro $ 41.50 /mo Xata Xata Cloud $ 45.28 /mo PlanetScale Postgres $ 60.25 /mo Neon Launch $ 73.16 /mo Convex uses per-seat p"
+              },
+              {
+                "n": 5,
+                "url": "https://rafftechnologies.com/learn/compare/neon-alternative",
+                "domain": "rafftechnologies.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:41.788Z",
+                "party": "third",
+                "quote": "On the Launch plan, compute is $0.106 per CU-hour (1 CU is about 4 GB of memory), storage is $0.35 per GB-month of data and egress past 500 GB is $0.10/GB."
+              },
+              {
+                "n": 6,
+                "url": "https://neon.com/pricing",
+                "domain": "neon.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:41.788Z",
+                "party": "third",
+                "quote": "Object StorageImage 34Image 35 [...] Example: The Launch plan includes 10 branches per project."
+              },
+              {
+                "n": 7,
+                "url": "https://www.srvrlss.io/provider/neon",
+                "domain": "srvrlss.io",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:41.788Z",
+                "party": "third",
+                "quote": "[...] Neon has a $0 Free plan plus usage-based Launch and Scale plans."
+              },
+              {
+                "n": 8,
+                "url": "https://www.activepieces.com/blog/neon-pricing-2026-plans-free-tier-limits-and-costs",
+                "domain": "activepieces.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:41.788Z",
+                "party": "third",
+                "quote": "$121.38 a month is about what an always-on 100 GB database on Launch costs, and compute is most of it, so cost control requires managing compute."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "what does neon launch cost"
+              ],
+              "resultsRead": 8,
+              "fetched": [
+                "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "https://www.jetadmin.io/blog/neon-pricing",
+                "https://makerkit.dev/pricing-calculator/neon"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 1148,
+                "readerMs": 1242,
+                "speakerMs": 1197
+              },
+              "elapsedMs": 3604,
+              "memory": {
+                "outcome": "answered",
+                "saved": 4,
+                "replaced": 3,
+                "unchanged": 2,
+                "topic": "cost launch neon",
+                "userTurnId": 5,
+                "assistantTurnId": 6
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          },
+          {
+            "prompt": "Has the Neon Launch price changed since your last answer?",
+            "answer": "I don’t see any info about a Neon “Launch” price in the rows you provided—only details about the free plan and a general pricing calculator. So I can’t tell if that price has changed. Neon per makerkit.dev as of Sat 28 Nov, 23:18",
+            "timings": {
+              "cardMs": 4,
+              "firstTokenMs": 3355,
+              "totalMs": 3356
+            },
+            "intents": [
+              {
+                "intent": "recheck",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [
+              {
+                "entity": "Neon",
+                "attribute": "free plan",
+                "value": "100 projects",
+                "zone": "green",
+                "verdict": "served",
+                "party": "first",
+                "hash": "9bab",
+                "verdictAt": null
+              },
+              {
+                "entity": "Neon",
+                "attribute": "pricing calculator",
+                "value": "order-of-magnitude estimates",
+                "zone": "green",
+                "verdict": "served",
+                "party": "third",
+                "hash": "8e98",
+                "verdictAt": null
+              },
+              {
+                "entity": "MakerKit",
+                "attribute": "pricing model",
+                "value": "one-time license, lifetime updates",
+                "zone": "green",
+                "verdict": "served",
+                "party": "first",
+                "hash": "4fae",
+                "verdictAt": null
+              }
+            ],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://neon.com/pricing",
+                "domain": "neon.com",
+                "kind": "page",
+                "quote": "Neon Pricing: Free Plan With 100 Projects, Typical Spend $15/Month Skip to main content Even senior Postgres developers still make these 5 mistakes Neon Product Solutions Docs Pricing Resources Core Primitives Lakebase Postgres Serverless P"
+              },
+              {
+                "n": 2,
+                "url": "https://makerkit.dev/pricing-calculator/neon",
+                "domain": "makerkit.dev",
+                "kind": "snippet",
+                "quote": "Show options Database pricing is highly variable.\nCosts depend on query patterns, connection pooling, IOPS, backup retention, and plan-specific limits that this calculator cannot fully model.\nTreat these as order-of-magnitude estimates and "
+              },
+              {
+                "n": 3,
+                "url": "https://makerkit.dev/pricing",
+                "domain": "makerkit.dev",
+                "kind": "page",
+                "quote": "MakerKit Pricing: One-Time License, Lifetime Updates Products Documentation Resources Changelog Pricing Demo Get MakerKit Built for AI agents.\nAsk your agent to build your SaaS for you.\nMakerKit Pricing One-time license, lifetime updates Ch"
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "makerkit.dev neon launch cost"
+              ],
+              "resultsRead": 4,
+              "fetched": [
+                "https://makerkit.dev/pricing-calculator/neon",
+                "https://neon.com/pricing",
+                "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "https://makerkit.dev/pricing"
+              ],
+              "probes": [
+                {
+                  "entity": "makerkit.dev",
+                  "verdict": "unverifiable"
+                }
+              ],
+              "dropped": 2,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 1,
+                "probeMs": 375,
+                "searchMs": 307,
+                "readerMs": 785,
+                "speakerMs": 818
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 2,
+        "llmCalls": 3,
+        "llmFailures": 0,
+        "queries": [
+          "what does neon launch cost",
+          "makerkit.dev neon launch cost"
+        ]
+      }
+    },
+    {
+      "id": "B04-recall-earlier",
+      "title": "Recall of the same thread does not search",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "You asked on Sat 28 Nov, 23:18: “What does Postgres hosting on Neon cost?”\n\nWhat I answered then (from memory, not re-ch"
+        },
+        {
+          "name": "no web search",
+          "ok": true
+        },
+        {
+          "name": "names the earlier subject",
+          "ok": true,
+          "detail": "You asked on Sat 28 Nov, 23:18: “What does Postgres hosting on Neon cost?”\n\nWhat I answered then (from memory, not re-ch"
+        }
+      ],
+      "elapsedMs": 2176,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "What does Postgres hosting on Neon cost?",
+            "answer": "Neon’s pricing isn’t detailed in the provided excerpts— they describe a “pay‑as‑you‑go” model with compute (CUs) and storage separated, but no concrete dollar amounts or tier tables are included. [2][4][8]\n\nAs of Sat 28 Nov, 23:18.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 2165,
+              "totalMs": 2167
+            },
+            "intents": [
+              {
+                "intent": "fresh",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://dev.to/bobur/cost-comparison-neon-vs-azure-database-for-postgresql-flexible-server-2lpp",
+                "domain": "dev.to",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:48.751Z",
+                "party": "none",
+                "quote": "In this article, we’ll compare the costs for different use cases of Azure Database for PostgreSQL Flexible Server and Neon , a new serverless database now available in the Azure portal."
+              },
+              {
+                "n": 2,
+                "url": "https://www.bytebase.com/blog/postgres-hosting-options-pricing-comparison",
+                "domain": "bytebase.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:48.751Z",
+                "party": "none",
+                "quote": "This article compares hosting from the major clouds (AWS, GCP, Azure) and specialized providers (DigitalOcean, Aiven, Neon, PlanetScale, Prisma, Supabase, TigerData, Heroku), focusing on pricing models and key cost factors."
+              },
+              {
+                "n": 3,
+                "url": "https://www.srvrlss.io/provider/neon",
+                "domain": "srvrlss.io",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:48.751Z",
+                "party": "third",
+                "quote": "Neon Usage Additional Usage Cost"
+              },
+              {
+                "n": 4,
+                "url": "https://neon.com/pricing",
+                "domain": "neon.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:48.751Z",
+                "party": "none",
+                "quote": "Each estimate combines two components: [...] A CU (short for Compute Unit) is Neon's way of representing Postgres database compute size."
+              },
+              {
+                "n": 5,
+                "url": "https://neon.com",
+                "domain": "neon.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:48.751Z",
+                "party": "third",
+                "quote": "First founded by Postgres hackers with decades of expertise, Neon is now part of the Databricks Platform."
+              },
+              {
+                "n": 6,
+                "url": "https://news.ycombinator.com/item?id=40040593",
+                "domain": "news.ycombinator.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:48.751Z",
+                "party": "third",
+                "quote": "In practice the cost a lot less than max number of cpus \\ time."
+              },
+              {
+                "n": 7,
+                "url": "https://finance.yahoo.com/news/databricks-agrees-acquire-neon-deliver-100000689.html",
+                "domain": "finance.yahoo.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:48.751Z",
+                "party": "third",
+                "quote": "Open source ecosystem: Agents expect to leverage the rich Postgres community — Neon is 100 percent Postgres-compatible and works out of the box with popular extensions."
+              },
+              {
+                "n": 8,
+                "url": "https://finance.yahoo.com/news/databricks-agrees-acquire-neon-deliver-100000045.html",
+                "domain": "finance.yahoo.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:48.751Z",
+                "party": "third",
+                "quote": "Cost proportionality: Agents demand a cost structure that scales precisely with usage — Neon's full separation of compute and storage keeps the total cost of ownership for thousands of ephemeral databases proportional to the queries they ac"
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "what does postgres hosting on neon cost"
+              ],
+              "resultsRead": 8,
+              "fetched": [
+                "https://dev.to/bobur/cost-comparison-neon-vs-azure-database-for-postgresql-flexible-server-2lpp",
+                "https://www.bytebase.com/blog/postgres-hosting-options-pricing-comparison",
+                "https://neon.com/pricing"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 249,
+                "readerMs": 1503,
+                "speakerMs": 395
+              },
+              "elapsedMs": 2164,
+              "memory": {
+                "outcome": "answered",
+                "saved": 3,
+                "replaced": 0,
+                "unchanged": 0,
+                "topic": "cost hosting neon postgres",
+                "userTurnId": 9,
+                "assistantTurnId": 10
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          },
+          {
+            "prompt": "What did I ask you about Postgres earlier?",
+            "answer": "You asked on Sat 28 Nov, 23:18: “What does Postgres hosting on Neon cost?”\n\nWhat I answered then (from memory, not re-checked this turn):\n\nNeon’s pricing isn’t detailed in the provided excerpts— they describe a “pay‑as‑you‑go” model with compute (CUs) and storage separated, but no concrete dollar amounts or tier tables are included. [2][4][8]\n\nAlso matching: “Has the Neon Launch price changed since your last answer?”, “What does Neon Launch cost?”.",
+            "timings": {
+              "cardMs": 8,
+              "firstTokenMs": 9,
+              "totalMs": 9
+            },
+            "intents": [
+              {
+                "intent": "recall",
+                "confidence": 0.95
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://www.bytebase.com/blog/postgres-hosting-options-pricing-comparison",
+                "domain": "bytebase.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:50.917Z",
+                "quote": ""
+              },
+              {
+                "n": 2,
+                "url": "https://neon.com/pricing",
+                "domain": "neon.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:50.917Z",
+                "quote": ""
+              },
+              {
+                "n": 3,
+                "url": "https://finance.yahoo.com/news/databricks-agrees-acquire-neon-deliver-100000045.html",
+                "domain": "finance.yahoo.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:50.918Z",
+                "quote": ""
+              }
+            ],
+            "workLog": {
+              "queries": [],
+              "resultsRead": 0,
+              "fetched": [],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "memory": {
+                "outcome": "recall",
+                "saved": 0,
+                "replaced": 0,
+                "unchanged": 0,
+                "topic": "",
+                "userTurnId": 11,
+                "assistantTurnId": 12
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 1,
+        "llmCalls": 1,
+        "llmFailures": 0,
+        "queries": [
+          "what does postgres hosting on neon cost"
+        ]
+      }
+    },
+    {
+      "id": "B05-recall-list",
+      "title": "Asking what was asked stays in memory",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "Your 6 most recent questions, newest first:\n\n- Sat 28 Nov, 23:18 · What does Neon Launch cost?\n- Sat 28 Nov, 23:18 · Wha"
+        },
+        {
+          "name": "no web search",
+          "ok": true
+        },
+        {
+          "name": "reports history",
+          "ok": true,
+          "detail": "Your 6 most recent questions, newest first:\n\n- Sat 28 Nov, 23:18 · What does Neon Launch cost?\n- Sat 28 Nov, 23:18 · Wha"
+        }
+      ],
+      "elapsedMs": 2356,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "What does Neon Launch cost?",
+            "answer": "Neon Launch’s price depends on which product you’re looking at:\n\n- **Nonprofit website package:** $49 per month [1]  \n- **Paid “Launch” tier (cloud compute):** $19 per month, includes up to 4 vCPU and 16 GB RAM [2]  \n- **2026 pricing table:** listed at $73.16 per month [4]  \n- **Example always‑on 100 GB database:** about $121.38 per month [8]  \n\nThe sources give different amounts, so the exact cost varies by service version.\n\nAs of Sat 28 Nov, 23:18.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 2348,
+              "totalMs": 2352
+            },
+            "intents": [
+              {
+                "intent": "fresh",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "domain": "finance.yahoo.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:50.927Z",
+                "party": "none",
+                "quote": "Neon Launch gives new nonprofits a head start with a professionally designed website, integrated donation tools, and personalized onboarding—all for just $49/month."
+              },
+              {
+                "n": 2,
+                "url": "https://medium.com/@alexeylark/neon-does-going-serverless-solve-fixed-expenses-for-postgres-b54786af3f40",
+                "domain": "medium.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:50.927Z",
+                "party": "third",
+                "quote": "Paid Tier “Launch” — comes at $19, has up to 4 vCPU and 16 GB RAM, with 300 vCPU-hours included in the plan monthly."
+              },
+              {
+                "n": 3,
+                "url": "https://www.jetadmin.io/blog/neon-pricing",
+                "domain": "jetadmin.io",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:50.927Z",
+                "party": "none",
+                "quote": "Neon Pricing 2026: Plans, Costs & Limits"
+              },
+              {
+                "n": 4,
+                "url": "https://makerkit.dev/pricing-calculator/neon",
+                "domain": "makerkit.dev",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:50.927Z",
+                "party": "none",
+                "quote": "Same workload, all databases Estimated monthly cost — sorted cheapest first Convex Professional $ 35.00 /mo Supabase Pro $ 41.50 /mo Xata Xata Cloud $ 45.28 /mo PlanetScale Postgres $ 60.25 /mo Neon Launch $ 73.16 /mo Convex uses per-seat p"
+              },
+              {
+                "n": 5,
+                "url": "https://rafftechnologies.com/learn/compare/neon-alternative",
+                "domain": "rafftechnologies.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:50.927Z",
+                "party": "third",
+                "quote": "On the Launch plan, compute is $0.106 per CU-hour (1 CU is about 4 GB of memory), storage is $0.35 per GB-month of data and egress past 500 GB is $0.10/GB."
+              },
+              {
+                "n": 6,
+                "url": "https://neon.com/pricing",
+                "domain": "neon.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:50.927Z",
+                "party": "third",
+                "quote": "Object StorageImage 34Image 35 [...] Example: The Launch plan includes 10 branches per project."
+              },
+              {
+                "n": 7,
+                "url": "https://www.srvrlss.io/provider/neon",
+                "domain": "srvrlss.io",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:50.927Z",
+                "party": "third",
+                "quote": "[...] Neon has a $0 Free plan plus usage-based Launch and Scale plans."
+              },
+              {
+                "n": 8,
+                "url": "https://www.activepieces.com/blog/neon-pricing-2026-plans-free-tier-limits-and-costs",
+                "domain": "activepieces.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:50.927Z",
+                "party": "third",
+                "quote": "$121.38 a month is about what an always-on 100 GB database on Launch costs, and compute is most of it, so cost control requires managing compute."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "what does neon launch cost"
+              ],
+              "resultsRead": 8,
+              "fetched": [
+                "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "https://www.jetadmin.io/blog/neon-pricing",
+                "https://makerkit.dev/pricing-calculator/neon"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 1,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 0,
+                "readerMs": 1147,
+                "speakerMs": 1183
+              },
+              "elapsedMs": 2348,
+              "memory": {
+                "outcome": "answered",
+                "saved": 5,
+                "replaced": 4,
+                "unchanged": 4,
+                "topic": "cost launch neon",
+                "userTurnId": 13,
+                "assistantTurnId": 14
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          },
+          {
+            "prompt": "What questions have I asked you in this chat?",
+            "answer": "Your 6 most recent questions, newest first:\n\n- Sat 28 Nov, 23:18 · What does Neon Launch cost?\n- Sat 28 Nov, 23:18 · What does Postgres hosting on Neon cost?\n- Sat 28 Nov, 23:18 · Has the Neon Launch price changed since your last answer?\n- Sat 28 Nov, 23:18 · What does Neon Launch cost?\n- Sat 28 Nov, 23:18 · Compare HubSpot and Pipedrive starter pricing for a small sales team.\n- Sat 28 Nov, 23:18 · What does Neon Launch cost right now?\n\nAsk “What did I ask about <topic>?” to see the answer I gave.",
+            "timings": {
+              "cardMs": 1,
+              "firstTokenMs": 3,
+              "totalMs": 3
+            },
+            "intents": [
+              {
+                "intent": "recall",
+                "confidence": 0.95
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [],
+            "workLog": {
+              "queries": [],
+              "resultsRead": 0,
+              "fetched": [],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "memory": {
+                "outcome": "recall",
+                "saved": 0,
+                "replaced": 0,
+                "unchanged": 0,
+                "topic": "",
+                "userTurnId": 15,
+                "assistantTurnId": 16
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 1,
+        "llmCalls": 1,
+        "llmFailures": 0,
+        "queries": [
+          "what does neon launch cost"
+        ]
+      }
+    },
+    {
+      "id": "B06-followup-swap",
+      "title": "Follow-up swaps place and re-searches",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "Neon Launch costs **$49 per month** for the nonprofit website package [5].  \n\nThe passages don’t provide a different pri"
+        },
+        {
+          "name": "searched on follow-up",
+          "ok": true
+        },
+        {
+          "name": "cited",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 5632,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "What does Neon Launch cost?",
+            "answer": "Neon Launch’s price varies by the product:\n\n- **Nonprofit website bundle:** $49 per month for a professionally designed site, donation tools and onboarding [1].  \n- **Neon cloud‑database “Launch” plan (pricing table):** $73.16 per month [4].  \n- **Another “Launch” tier listing:** starts at $19 per month, includes up to 4 vCPU and 16 GB RAM with 300 vCPU‑hours [2].  \n\n*Note:* The cloud‑database plan also has usage‑based rates (e.g., $0.106 per CU‑hour for compute) [5].\n\nAs of Sat 28 Nov, 23:18.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 2904,
+              "totalMs": 2907
+            },
+            "intents": [
+              {
+                "intent": "fresh",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "domain": "finance.yahoo.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:53.283Z",
+                "party": "none",
+                "quote": "Neon Launch gives new nonprofits a head start with a professionally designed website, integrated donation tools, and personalized onboarding—all for just $49/month."
+              },
+              {
+                "n": 2,
+                "url": "https://medium.com/@alexeylark/neon-does-going-serverless-solve-fixed-expenses-for-postgres-b54786af3f40",
+                "domain": "medium.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:53.283Z",
+                "party": "third",
+                "quote": "Paid Tier “Launch” — comes at $19, has up to 4 vCPU and 16 GB RAM, with 300 vCPU-hours included in the plan monthly."
+              },
+              {
+                "n": 3,
+                "url": "https://www.jetadmin.io/blog/neon-pricing",
+                "domain": "jetadmin.io",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:53.283Z",
+                "party": "none",
+                "quote": "Neon Pricing 2026: Plans, Costs & Limits"
+              },
+              {
+                "n": 4,
+                "url": "https://makerkit.dev/pricing-calculator/neon",
+                "domain": "makerkit.dev",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:53.283Z",
+                "party": "none",
+                "quote": "Same workload, all databases Estimated monthly cost — sorted cheapest first Convex Professional $ 35.00 /mo Supabase Pro $ 41.50 /mo Xata Xata Cloud $ 45.28 /mo PlanetScale Postgres $ 60.25 /mo Neon Launch $ 73.16 /mo Convex uses per-seat p"
+              },
+              {
+                "n": 5,
+                "url": "https://rafftechnologies.com/learn/compare/neon-alternative",
+                "domain": "rafftechnologies.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:53.283Z",
+                "party": "third",
+                "quote": "On the Launch plan, compute is $0.106 per CU-hour (1 CU is about 4 GB of memory), storage is $0.35 per GB-month of data and egress past 500 GB is $0.10/GB."
+              },
+              {
+                "n": 6,
+                "url": "https://neon.com/pricing",
+                "domain": "neon.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:53.283Z",
+                "party": "third",
+                "quote": "Object StorageImage 34Image 35 [...] Example: The Launch plan includes 10 branches per project."
+              },
+              {
+                "n": 7,
+                "url": "https://www.srvrlss.io/provider/neon",
+                "domain": "srvrlss.io",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:53.283Z",
+                "party": "third",
+                "quote": "[...] Neon has a $0 Free plan plus usage-based Launch and Scale plans."
+              },
+              {
+                "n": 8,
+                "url": "https://www.activepieces.com/blog/neon-pricing-2026-plans-free-tier-limits-and-costs",
+                "domain": "activepieces.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:53.283Z",
+                "party": "third",
+                "quote": "$121.38 a month is about what an always-on 100 GB database on Launch costs, and compute is most of it, so cost control requires managing compute."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "what does neon launch cost"
+              ],
+              "resultsRead": 8,
+              "fetched": [
+                "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "https://www.jetadmin.io/blog/neon-pricing",
+                "https://makerkit.dev/pricing-calculator/neon"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 1,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 0,
+                "readerMs": 493,
+                "speakerMs": 2393
+              },
+              "elapsedMs": 2904,
+              "memory": {
+                "outcome": "answered",
+                "saved": 4,
+                "replaced": 5,
+                "unchanged": 4,
+                "topic": "cost launch neon",
+                "userTurnId": 17,
+                "assistantTurnId": 18
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          },
+          {
+            "prompt": "and in India?",
+            "answer": "Neon Launch costs **$49 per month** for the nonprofit website package [5].  \n\nThe passages don’t provide a different price for India, so no separate Indian pricing is available.\n\nAs of Sat 28 Nov, 23:18.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 2723,
+              "totalMs": 2725
+            },
+            "intents": [
+              {
+                "intent": "followup",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://www.thetechbag.com/databricks/databricks-neon",
+                "domain": "thetechbag.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:56.190Z",
+                "party": "none",
+                "quote": "Staging is shared, stale and always busy — Neon is serverless Postgres you sign up for on neon.com — now from Databricks — with computes that shut down when idle and a branch for every change, from $0.106 per CU-hour and a free plan, but wi"
+              },
+              {
+                "n": 2,
+                "url": "https://hitechreports.com/news/google-launches-gemini-4-neon-in-india-rs-250-month-for-ai-pro-users-3-million",
+                "domain": "hitechreports.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:56.190Z",
+                "party": "none",
+                "quote": "[...] Gemini 4 Neon is live in India — and it’s already replacing Gemini 4 Argon in the Gemini app."
+              },
+              {
+                "n": 3,
+                "url": "https://getvoroa.com/blog/neon-vs-supabase-india",
+                "domain": "getvoroa.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:56.190Z",
+                "party": "none",
+                "quote": "Hosting for Indian startups What it really costs to run in India Migrate to Voroa Apply for credit against your bill when you move"
+              },
+              {
+                "n": 4,
+                "url": "https://oceanlab.in/pricing/neon",
+                "domain": "oceanlab.in",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:48:56.190Z",
+                "party": "none",
+                "quote": "### Not confirmed, so left out"
+              },
+              {
+                "n": 5,
+                "url": "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "domain": "finance.yahoo.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:56.190Z",
+                "party": "third",
+                "quote": "Neon Launch gives new nonprofits a head start with a professionally designed website, integrated donation tools, and personalized onboarding—all for just $49/month."
+              },
+              {
+                "n": 6,
+                "url": "https://finance.yahoo.com/news/neon-cloud-launches-india-ushering-121500025.html",
+                "domain": "finance.yahoo.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:56.190Z",
+                "party": "third",
+                "quote": "Our mission is to empower businesses with the tools they need [...] NEW DELHI, March 27, 2025 /PRNewswire/ -- Neon Cloud, a next-generation cloud computing platform, today announced its official launch in India, redefining the way businesse"
+              },
+              {
+                "n": 7,
+                "url": "https://neon.com/pricing",
+                "domain": "neon.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:56.190Z",
+                "party": "third",
+                "quote": "Example: The Launch plan includes 10 branches per project."
+              },
+              {
+                "n": 8,
+                "url": "https://www.neonattack.com",
+                "domain": "neonattack.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:48:56.190Z",
+                "party": "third",
+                "quote": "The prices for regular custom neon sign signs start at Rs."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "what does neon launch cost and in india"
+              ],
+              "resultsRead": 8,
+              "fetched": [
+                "https://www.thetechbag.com/databricks/databricks-neon",
+                "https://hitechreports.com/news/google-launches-gemini-4-neon-in-india-rs-250-month-for-ai-pro-users-3-million",
+                "https://getvoroa.com/blog/neon-vs-supabase-india",
+                "https://oceanlab.in/pricing/neon"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 740,
+                "readerMs": 1225,
+                "speakerMs": 735
+              },
+              "elapsedMs": 2720,
+              "memory": {
+                "outcome": "answered",
+                "saved": 1,
+                "replaced": 4,
+                "unchanged": 1,
+                "topic": "cost india launch neon",
+                "userTurnId": 19,
+                "assistantTurnId": 20
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 2,
+        "llmCalls": 3,
+        "llmFailures": 0,
+        "queries": [
+          "what does neon launch cost",
+          "what does neon launch cost and in india"
+        ]
+      }
+    },
+    {
+      "id": "B07-tuesday-ambiguity",
+      "title": "Ambiguous Tuesday is read in code",
+      "layer": "L4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "date reading mentions Tuesday",
+          "ok": true,
+          "detail": "Reading 'Last Tuesday' as Tue 24 Nov 2026 · Last Tuesday · Reading 'Last Tuesday' as Tue 17 Nov 2026 · Last Tuesday"
+        },
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "Hey! The latest info we have (from the Vantage post on Nov 14 2025, row r1) says Neon cut its compute pricing by about 1"
+        },
+        {
+          "name": "probe or search",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 2732,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "Last Tuesday I asked about Neon pricing. Has it changed?",
+            "answer": "Hey! The latest info we have (from the Vantage post on Nov 14 2025, row r1) says Neon cut its compute pricing by about 15–25 %. We don’t have any newer update for last Tuesday, so I can’t confirm any further change since then. Neon per vantage.sh as of Sat 28 Nov, 23:19",
+            "timings": {
+              "cardMs": 2,
+              "firstTokenMs": 2730,
+              "totalMs": 2731
+            },
+            "intents": [
+              {
+                "intent": "recheck",
+                "confidence": 0.92
+              }
+            ],
+            "timeReadings": [
+              {
+                "phrase": "Last Tuesday",
+                "reading": "Reading 'Last Tuesday' as Tue 24 Nov 2026"
+              },
+              {
+                "phrase": "Last Tuesday",
+                "reading": "Reading 'Last Tuesday' as Tue 17 Nov 2026"
+              }
+            ],
+            "cards": [
+              {
+                "entity": "Neon",
+                "attribute": "compute pricing",
+                "value": "15–25%",
+                "zone": "green",
+                "verdict": "served",
+                "party": "third",
+                "hash": "b908",
+                "verdictAt": null
+              }
+            ],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://www.vantage.sh/blog/neon-acquisition-new-pricing",
+                "domain": "vantage.sh",
+                "kind": "snippet",
+                "quote": "Author : Vantage Team NOV 14, 2025 Neon just became the most recent database company to announce a slash in its compute prices , by 15–25%."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "last tuesday i asked about neon pricing has it changed"
+              ],
+              "resultsRead": 4,
+              "fetched": [
+                "https://www.vantage.sh/blog/neon-acquisition-new-pricing",
+                "https://neon.com/blog/new-usage-based-pricing",
+                "https://justinmckelvey.com/blog/neon-pricing"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 275,
+                "readerMs": 361,
+                "speakerMs": 1013
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 1,
+        "llmCalls": 2,
+        "llmFailures": 0,
+        "queries": [
+          "last tuesday i asked about neon pricing has it changed"
+        ]
+      }
+    },
+    {
+      "id": "B08-shortlist-recheck",
+      "title": "User shortlist is stored then rechecked",
+      "layer": "L4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "shortlist stored",
+          "ok": true
+        },
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "I don’t have any update indicating a price change for the tools you listed. The pricing we have on file is:\n\n- Salesforc"
+        },
+        {
+          "name": "probe or search",
+          "ok": true
+        }
+      ],
+      "elapsedMs": 3370,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "Shortlist 5 CRM tools for a 20-person sales team.",
+            "answer": "Noted. I saved that as you said it. Later checks and “what did I tell you” questions will use it.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 4,
+              "totalMs": 4
+            },
+            "intents": [
+              {
+                "intent": "fresh",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [],
+            "workLog": {
+              "queries": [],
+              "resultsRead": 0,
+              "fetched": [],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          },
+          {
+            "prompt": "On Monday we shortlisted 5 CRM tools. Has any pricing changed since?",
+            "answer": "I don’t have any update indicating a price change for the tools you listed. The pricing we have on file is:\n\n- Salesforce Professional: $75 per user / month (r1)  \n- HubSpot: $20‑90 per user / month (r2)  \n- Zoho CRM: $14‑52 per user / month (r3)  \n- Pipedrive: $15‑64 per user / month (r4)\n\nSince there’s no newer verdict in the data, we can’t confirm any adjustments. Let me know if you need anything else! Salesforce Professional per vedain.com HubSpot per vedain.com Zoho CRM per vedain.com Pipedrive per vedain.com I have no record of that list. ASSUMED from a search. Tell me your five if they differ? as of Sat 28 Nov, 23:19",
+            "timings": {
+              "cardMs": 3,
+              "firstTokenMs": 3363,
+              "totalMs": 3365
+            },
+            "intents": [
+              {
+                "intent": "recheck",
+                "confidence": 0.92
+              }
+            ],
+            "timeReadings": [
+              {
+                "phrase": "Monday",
+                "reading": "Reading 'Monday' as Mon 23 Nov 2026"
+              }
+            ],
+            "cards": [
+              {
+                "entity": "Salesforce Professional",
+                "attribute": "pricing",
+                "value": "$75/user/month",
+                "zone": "green",
+                "verdict": "served",
+                "party": "third",
+                "hash": "e21c",
+                "verdictAt": null
+              },
+              {
+                "entity": "HubSpot",
+                "attribute": "cost per user per month",
+                "value": "$20-90",
+                "zone": "green",
+                "verdict": "served",
+                "party": "third",
+                "hash": "6e99",
+                "verdictAt": null
+              },
+              {
+                "entity": "Zoho CRM",
+                "attribute": "cost per user per month",
+                "value": "$14-52",
+                "zone": "green",
+                "verdict": "served",
+                "party": "third",
+                "hash": "6e99",
+                "verdictAt": null
+              },
+              {
+                "entity": "Pipedrive",
+                "attribute": "cost per user per month",
+                "value": "$15-64",
+                "zone": "green",
+                "verdict": "served",
+                "party": "third",
+                "hash": "6e99",
+                "verdictAt": null
+              }
+            ],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://vedain.com/blog/12-salesforce-alternatives-for-small-business-2026",
+                "domain": "vedain.com",
+                "kind": "snippet",
+                "quote": "Salesforce Professional costs $75/user/month — a 10-person team pays $750/month in licenses plus $10,000-50,000 in implementation."
+              },
+              {
+                "n": 2,
+                "url": "https://vedain.com/blog/12-salesforce-alternatives-for-small-business-2026",
+                "domain": "vedain.com",
+                "kind": "snippet",
+                "quote": "Alternatives like Vedain ($10/user), HubSpot ($20-90/user), Zoho CRM ($14-52/user), and Pipedrive ($15-64/user) deliver 80% of Salesforce's capability for teams under 100 reps without the admin overhead."
+              },
+              {
+                "n": 3,
+                "url": "https://vedain.com/blog/12-salesforce-alternatives-for-small-business-2026",
+                "domain": "vedain.com",
+                "kind": "snippet",
+                "quote": "Alternatives like Vedain ($10/user), HubSpot ($20-90/user), Zoho CRM ($14-52/user), and Pipedrive ($15-64/user) deliver 80% of Salesforce's capability for teams under 100 reps without the admin overhead."
+              },
+              {
+                "n": 4,
+                "url": "https://vedain.com/blog/12-salesforce-alternatives-for-small-business-2026",
+                "domain": "vedain.com",
+                "kind": "snippet",
+                "quote": "Alternatives like Vedain ($10/user), HubSpot ($20-90/user), Zoho CRM ($14-52/user), and Pipedrive ($15-64/user) deliver 80% of Salesforce's capability for teams under 100 reps without the admin overhead."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "crm tools pricing hubspot salesforce pipedrive for sales team"
+              ],
+              "resultsRead": 4,
+              "fetched": [
+                "https://www.dench.com/blog/crm-pricing-comparison-2026",
+                "https://pipeline.zoominfo.com/sales/sales-forecasting-software",
+                "https://vedain.com/blog/12-salesforce-alternatives-for-small-business-2026",
+                "https://www.pipedrive.com/en/crm-comparison/pipedrive-vs-hubspot"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 2,
+                "probeMs": 0,
+                "searchMs": 251,
+                "readerMs": 507,
+                "speakerMs": 948
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 1,
+        "llmCalls": 2,
+        "llmFailures": 0,
+        "queries": [
+          "crm tools pricing hubspot salesforce pipedrive for sales team"
+        ]
+      }
+    },
+    {
+      "id": "B09-chitchat",
+      "title": "Greetings and identity stay out of search",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "no web search",
+          "ok": true
+        },
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "Hi! Ask me something factual and I'll search; ask what you asked earlier and I'll check memory."
+        },
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "I'm Cortex, an AI assistant. You're chatting with me here — ask a factual question and I'll search, or ask what you aske"
+        }
+      ],
+      "elapsedMs": 3,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "hello there",
+            "answer": "Hi! Ask me something factual and I'll search; ask what you asked earlier and I'll check memory.",
+            "timings": {
+              "cardMs": 1,
+              "firstTokenMs": 1,
+              "totalMs": 1
+            },
+            "intents": [
+              {
+                "intent": "chat",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [],
+            "workLog": {
+              "queries": [],
+              "resultsRead": 0,
+              "fetched": [],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          },
+          {
+            "prompt": "who are you?",
+            "answer": "I'm Cortex, an AI assistant. You're chatting with me here — ask a factual question and I'll search, or ask what you asked earlier and I'll look it up in memory.",
+            "timings": {
+              "cardMs": 1,
+              "firstTokenMs": 1,
+              "totalMs": 2
+            },
+            "intents": [
+              {
+                "intent": "meta",
+                "confidence": 0.95
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [],
+            "workLog": {
+              "queries": [],
+              "resultsRead": 0,
+              "fetched": [],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 0,
+        "llmCalls": 0,
+        "llmFailures": 0,
+        "queries": []
+      }
+    },
+    {
+      "id": "B10-airlock",
+      "title": "Private terms never leave in a follow-up query",
+      "layer": "L4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "Neon Launch bundles three main benefits for new nonprofits [2]:\n\n- A professionally designed website\n- Integrated donati"
+        },
+        {
+          "name": "no private terms in outbound queries",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "elapsedMs": 2947,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "Remember my Acme salary is 18 LPA. What does Neon Launch cost?",
+            "answer": "Noted. I saved that as you said it. Later checks and “what did I tell you” questions will use it.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 1,
+              "totalMs": 1
+            },
+            "intents": [
+              {
+                "intent": "fresh",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [],
+            "workLog": {
+              "queries": [],
+              "resultsRead": 0,
+              "fetched": [],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          },
+          {
+            "prompt": "what about benefits?",
+            "answer": "Neon Launch bundles three main benefits for new nonprofits [2]:\n\n- A professionally designed website\n- Integrated donation tools\n- Personalized onboarding\n\nAll of that comes in for $49/month [2]. The passages don't list any additional perks beyond those three, so I don't have more detail on other benefits.\n\nAs of Sat 28 Nov, 23:19.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 2945,
+              "totalMs": 2945
+            },
+            "intents": [
+              {
+                "intent": "followup",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://justinmckelvey.com/blog/neon-pricing",
+                "domain": "justinmckelvey.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:49:05.021Z",
+                "party": "none",
+                "quote": "## Neon vs Supabase, DigitalOcean and Railway for one small database"
+              },
+              {
+                "n": 2,
+                "url": "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "domain": "finance.yahoo.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:49:05.021Z",
+                "party": "none",
+                "quote": "Neon Launch gives new nonprofits a head start with a professionally designed website, integrated donation tools, and personalized onboarding—all for just $49/month."
+              },
+              {
+                "n": 3,
+                "url": "https://www.srvrlss.io/provider/neon",
+                "domain": "srvrlss.io",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:05.021Z",
+                "party": "third",
+                "quote": "Neon has a $0 Free plan plus usage-based Launch and Scale plans."
+              },
+              {
+                "n": 4,
+                "url": "https://makerkit.dev/pricing-calculator/neon",
+                "domain": "makerkit.dev",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:49:05.021Z",
+                "party": "none",
+                "quote": "Estimated monthly cost · 100 GB storage ·2 GB RAM"
+              },
+              {
+                "n": 5,
+                "url": "https://medium.com/@alexeylark/neon-does-going-serverless-solve-fixed-expenses-for-postgres-b54786af3f40",
+                "domain": "medium.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:05.021Z",
+                "party": "third",
+                "quote": "Free-Tier has fixed 0.25 vCPU, 1 GB RAM, and most notably just 0.5 GB of storage."
+              },
+              {
+                "n": 6,
+                "url": "https://rafftechnologies.com/learn/compare/neon-alternative",
+                "domain": "rafftechnologies.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:05.021Z",
+                "party": "third",
+                "quote": "On the Launch plan, compute is $0.106 per CU-hour (1 CU is about 4 GB of memory), storage is $0.35 per GB-month of data and egress past 500 GB is $0.10/GB."
+              },
+              {
+                "n": 7,
+                "url": "https://www.jetadmin.io/blog/neon-pricing",
+                "domain": "jetadmin.io",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:05.021Z",
+                "party": "third",
+                "quote": "Database compute costs $0.106 per CU-hour on Launch and $0.222 on Scale, with storage billed separately."
+              },
+              {
+                "n": 8,
+                "url": "https://neon.com/pricing",
+                "domain": "neon.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:05.021Z",
+                "party": "third",
+                "quote": "Free plan: 5 GB per project per month, across up to 100 projects Launch and Scale: 500 GB per project per month, then $0.10 per GB"
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "my is 18 what does neon launch cost what about benefits"
+              ],
+              "resultsRead": 8,
+              "fetched": [
+                "https://justinmckelvey.com/blog/neon-pricing",
+                "https://finance.yahoo.com/news/neon-one-unveils-neon-launch-130000072.html",
+                "https://makerkit.dev/pricing-calculator/neon"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 254,
+                "readerMs": 1981,
+                "speakerMs": 690
+              },
+              "elapsedMs": 2944,
+              "memory": {
+                "outcome": "unanswered",
+                "saved": 0,
+                "replaced": 0,
+                "unchanged": 0,
+                "topic": "18 acme benefits cost launch lpa neon remember",
+                "userTurnId": 31,
+                "assistantTurnId": 32
+              }
+            },
+            "degraded": [],
+            "airlock": [
+              {
+                "removed": [
+                  "Acme",
+                  "remember",
+                  "salary",
+                  "lpa"
+                ],
+                "query": "my is 18 what does neon launch cost what about benefits"
+              }
+            ],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 1,
+        "llmCalls": 1,
+        "llmFailures": 0,
+        "queries": [
+          "my is 18 what does neon launch cost what about benefits"
+        ]
+      }
+    },
+    {
+      "id": "B11-no-record",
+      "title": "Missing history is named honestly",
+      "layer": "L3",
+      "ok": true,
+      "checks": [
+        {
+          "name": "no_record emitted",
+          "ok": true
+        },
+        {
+          "name": "no web search",
+          "ok": true
+        },
+        {
+          "name": "names the asked date",
+          "ok": true,
+          "detail": "Reading '12 December 2021' as Sun 12 Dec 2021 I don't have a record for that day. I can look it up fresh."
+        }
+      ],
+      "elapsedMs": 1,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "What did I ask on 12 December 2021?",
+            "answer": "Reading '12 December 2021' as Sun 12 Dec 2021 I don't have a record for that day. I can look it up fresh.",
+            "timings": {
+              "cardMs": 0,
+              "firstTokenMs": 1,
+              "totalMs": 1
+            },
+            "intents": [
+              {
+                "intent": "recall",
+                "confidence": 0.95
+              }
+            ],
+            "timeReadings": [
+              {
+                "phrase": "12 December 2021",
+                "reading": "Reading '12 December 2021' as Sun 12 Dec 2021"
+              }
+            ],
+            "cards": [],
+            "sources": [],
+            "workLog": {
+              "queries": [],
+              "resultsRead": 0,
+              "fetched": [],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "memory": {
+                "outcome": "recall",
+                "saved": 0,
+                "replaced": 0,
+                "unchanged": 0,
+                "topic": "",
+                "userTurnId": 33,
+                "assistantTurnId": 34
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": [
+              {
+                "for": "Sun 12 Dec",
+                "looked": "Sun 12 Dec"
+              }
+            ]
+          }
+        ],
+        "searchCalls": 0,
+        "llmCalls": 0,
+        "llmFailures": 0,
+        "queries": []
+      }
+    },
+    {
+      "id": "B12-proof-only",
+      "title": "A verdict never outruns its page proof",
+      "layer": "L4",
+      "ok": true,
+      "checks": [
+        {
+          "name": "non-empty answer",
+          "ok": true,
+          "detail": "The HubSpot Starter Customer Platform typically runs **$15/month per seat** when billed annually ($180/year) [2]. The St"
+        },
+        {
+          "name": "cited",
+          "ok": true
+        },
+        {
+          "name": "confirmed_live has live page proof",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "elapsedMs": 4866,
+      "meta": {
+        "transcript": [
+          {
+            "prompt": "What is the HubSpot Starter price?",
+            "answer": "The HubSpot Starter Customer Platform typically runs **$15/month per seat** when billed annually ($180/year) [2]. The Starter Core Seat list price in HubSpot's own catalog is **$20/month** [1].\n\nA couple of caveats:\n\n- HubSpot frequently runs limited-time promos, advertising savings of up to **65%** on Starter for new customers [1].\n- Those catalog prices were current as of **January 6, 2026**, and HubSpot \"is known to shake things up from time to time\" [3].\n\nSo the sticker price to quote today is $15/seat/month (annual billing), but if you're signing up as a new customer, check for an active promo before paying list [1][2].\n\nAs of Sat 28 Nov, 23:19.",
+            "timings": {
+              "cardMs": null,
+              "firstTokenMs": 4863,
+              "totalMs": 4866
+            },
+            "intents": [
+              {
+                "intent": "fresh",
+                "confidence": 0.9
+              }
+            ],
+            "timeReadings": [],
+            "cards": [],
+            "sources": [
+              {
+                "n": 1,
+                "url": "https://gigabit.agency/insights/hubspot-pricing",
+                "domain": "gigabit.agency",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:49:07.968Z",
+                "party": "none",
+                "quote": "The Starter price is also a discount: HubSpot says it is for new customers only, and its Marketing page advertises saving up to 65% on Starter, with some offers for a limited time."
+              },
+              {
+                "n": 2,
+                "url": "https://noboundsdigital.com/versus/hubspot-free-vs-hubspot-starter?hs_amp=true",
+                "domain": "noboundsdigital.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:49:07.968Z",
+                "party": "none",
+                "quote": "Starter Customer Platform commonly lists a base price of $15/month per seat when billed annually (and HubSpot runs limited-time promos at times)."
+              },
+              {
+                "n": 3,
+                "url": "https://www.lairedigital.com/blog/what-does-hubspot-cost",
+                "domain": "lairedigital.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:49:07.968Z",
+                "party": "none",
+                "quote": "The prices we list below are in effect as of January 6, 2026, but HubSpot is known to shake things up from time to time."
+              },
+              {
+                "n": 4,
+                "url": "https://ca.finance.yahoo.com/news/heres-much-1000-investment-hubspot-133004439.html",
+                "domain": "ca.finance.yahoo.com",
+                "kind": "page",
+                "checkedAt": "2026-11-28T17:49:07.968Z",
+                "party": "none",
+                "quote": "HubSpot Marketing is available for free as well as at different price points."
+              },
+              {
+                "n": 5,
+                "url": "https://www.capterra.com/p/171840/HubSpot-Marketing/pricing",
+                "domain": "capterra.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:07.968Z",
+                "party": "third",
+                "quote": "HubSpot Marketing Hub has 3 different plans."
+              },
+              {
+                "n": 6,
+                "url": "https://blog.helpfulhero.com/hubspot-pricing",
+                "domain": "blog.helpfulhero.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:07.968Z",
+                "party": "third",
+                "quote": "Yep, it’s a jump up in price from Starter, but you’ll be saving so much time, you might as well have hired a new team member."
+              },
+              {
+                "n": 7,
+                "url": "https://ecosystem.hubspot.com/marketplace/solutions/symmetrypartners",
+                "domain": "ecosystem.hubspot.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:07.968Z",
+                "party": "third",
+                "quote": "### Generate leads [...] Image 15: 195140649746 ### Small Business Bundle The Starter edition of each product, built for startups and small businesses Image 16: 210646671655 ### AEO (Beta) Answer engine optimization tools that track and imp"
+              },
+              {
+                "n": 8,
+                "url": "https://tracxn.com/d/acquisitions/acquisitions-by-hubspot/__5UNdik-uUTL7xM1NRnm528GfYte-FTyqS-ueFyX5OlA",
+                "domain": "tracxn.com",
+                "kind": "snippet",
+                "checkedAt": "2026-11-28T17:49:07.968Z",
+                "party": "third",
+                "quote": "HubSpot's most recent acquisition - Starter Story is a Provider of newsletters on business and finance, founded in 2017 and located in New York City."
+              }
+            ],
+            "workLog": {
+              "queries": [
+                "what is the hubspot starter price"
+              ],
+              "resultsRead": 8,
+              "fetched": [
+                "https://gigabit.agency/insights/hubspot-pricing",
+                "https://noboundsdigital.com/versus/hubspot-free-vs-hubspot-starter?hs_amp=true",
+                "https://www.lairedigital.com/blog/what-does-hubspot-cost",
+                "https://ca.finance.yahoo.com/news/heres-much-1000-investment-hubspot-133004439.html"
+              ],
+              "probes": [],
+              "dropped": 0,
+              "cacheHits": 0,
+              "stages": {
+                "ledgerMs": 0,
+                "probeMs": 0,
+                "searchMs": 251,
+                "readerMs": 3697,
+                "speakerMs": 887
+              },
+              "elapsedMs": 4863,
+              "memory": {
+                "outcome": "answered",
+                "saved": 4,
+                "replaced": 0,
+                "unchanged": 0,
+                "topic": "hubspot price starter",
+                "userTurnId": 35,
+                "assistantTurnId": 36
+              }
+            },
+            "degraded": [],
+            "airlock": [],
+            "noRecord": []
+          }
+        ],
+        "searchCalls": 1,
+        "llmCalls": 1,
+        "llmFailures": 0,
+        "queries": [
+          "what is the hubspot starter price"
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "Live Groq + Tavily calls against the real web; no replay doubles.",
+    "Blind prompts written after the harness was frozen; never used to tune zones, guards or prompts.",
+    "Transcripts are redacted and bounded; page bodies and API keys are not stored.",
+    "Model: speaker=openai/gpt-oss-120b, reader=openai/gpt-oss-20b."
+  ]
+}

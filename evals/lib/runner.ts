@@ -20,6 +20,7 @@ export async function runSuite(
         ok,
         checks,
         elapsedMs: Date.now() - t0,
+        ...(item.meta ? { meta: item.meta() } : {}),
       });
     } catch (error) {
       results.push({
