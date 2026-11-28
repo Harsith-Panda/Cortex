@@ -14,7 +14,7 @@ import { chatTurn, narrate } from "./narrate";
 import { persistTurn } from "./persist";
 import { webAnswer } from "./web";
 import { emptyWorkLog, probeRows, researchGaps } from "./research";
-import { loadStored, markConflicts, publicRow, questionRows, toRow, type WorkingRow } from "./rows";
+import { entryShape, loadStored, markConflicts, publicRow, questionRows, toRow, type WorkingRow } from "./rows";
 import { normalizeForContainment } from "../reader/text";
 
 export type TurnInput = {
@@ -71,7 +71,7 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
     const text = "Recorded your list. Later checks will use these names.";
     yield { event: "token", text };
     yield { event: "work_log", ...emptyWorkLog(), memoryNote: "stored as user stated" };
-    yield { event: "done", text };
+    yield { event: "done", text, shape: "plain", checkedAt: deps.clock.now().toISOString() };
     return;
   }
 
@@ -95,7 +95,7 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
     rows = [...questionRows(stored.turns), ...rows];
   }
   markConflicts(rows);
-  yield { event: "card", rows: rows.map(publicRow) };
+  yield { event: "card", rows: rows.map(publicRow), shape: entryShape(routed.intent, rows) };
 
   const probed = rows.filter((row) => row.probe && row.claim);
   if (probed.length > 0) {
@@ -138,7 +138,7 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
   yield { event: "work_log", ...research.log };
 
   persistTurn(input, deps, routed.intent, message, text, rows, now);
-  yield { event: "done", text };
+  yield { event: "done", text, shape: entryShape(routed.intent, rows), checkedAt: deps.clock.now().toISOString() };
 }
 
 async function* recallAnswer(
@@ -170,7 +170,7 @@ async function* recallAnswer(
   }
   const reply = top ? nextAssistantTurn(deps.db, top) : null;
   // When the earlier answer is in the ledger, show it as it was said. Claim rows are only for turns that have no reply.
-  yield { event: "card", rows: reply ? [] : rows.map(publicRow) };
+  yield { event: "card", rows: reply ? [] : rows.map(publicRow), shape: "recall" };
   yield { event: "recheck_action", label: "Re-check now" };
   const looked = windows.map((window) => window.reading).join(" ");
   const nearest = windows[0] ? nearestUserTurns(deps.db, input.threadId, windows[0].startDate) : [];
@@ -202,7 +202,7 @@ async function* recallAnswer(
   log.memoryNote = "from memory, not re-checked this turn";
   yield { event: "work_log", ...log };
   persistTurn(input, deps, "recall", input.message.trim(), text, [], now);
-  yield { event: "done", text };
+  yield { event: "done", text, shape: "recall", checkedAt: deps.clock.now().toISOString() };
 }
 
 function repeatLine(message: string, priors: import("../ledger/list").ListedClaim[], rows: WorkingRow[], timeZone: string): string {

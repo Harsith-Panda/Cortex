@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Markdown } from "../lib/markdown";
+import { presentSource } from "../lib/present";
 import type { Reply } from "../lib/stream";
 import { Sources } from "./Sources";
 
@@ -58,7 +59,7 @@ export function AssistantMessage({ reply, fresh, onRecheck }: { reply: Reply; fr
             ))}
           </ul>
         ) : null}
-        {reply.text ? <Markdown text={revealed} sources={reply.sources} /> : null}
+        {reply.text ? <Markdown text={revealed} sources={reply.sources.map((source) => presentSource(source))} /> : null}
         {reply.notices.map((notice) => (
           <p key={notice} className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
             {notice}

@@ -14,6 +14,8 @@ export type Reply = {
   recall: RecallItem | null;
   recheck: string | null;
   readings: string[];
+  shape: "plain" | "ledger" | "recall" | null;
+  checkedAt: string | null;
   done: boolean;
   error: string | null;
 };
@@ -28,6 +30,8 @@ export const emptyReply = (): Reply => ({
   recall: null,
   recheck: null,
   readings: [],
+  shape: null,
+  checkedAt: null,
   done: false,
   error: null,
 });
@@ -51,7 +55,7 @@ export function applyEvent(reply: Reply, event: CortexEvent): Reply {
       // "now" is not worth a line. The reading text already starts with "Reading '...' as".
       return event.phrase.toLowerCase() === "now" ? reply : { ...reply, readings: [...reply.readings, event.reading] };
     case "card":
-      return { ...reply, rows: event.rows };
+      return { ...reply, rows: event.rows, shape: event.shape ?? reply.shape };
     case "card_patch": {
       const merged = new Map(reply.rows.map((row) => [row.id, row]));
       for (const row of event.rows) merged.set(row.id, row);
@@ -72,7 +76,13 @@ export function applyEvent(reply: Reply, event: CortexEvent): Reply {
     case "recheck_action":
       return { ...reply, recheck: event.label };
     case "done":
-      return { ...reply, text: reply.text || event.text, done: true };
+      return {
+        ...reply,
+        text: reply.text || event.text,
+        done: true,
+        shape: event.shape ?? reply.shape,
+        checkedAt: event.checkedAt ?? reply.checkedAt,
+      };
     case "error":
       return { ...reply, error: event.message, done: true };
     default:

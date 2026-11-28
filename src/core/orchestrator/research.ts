@@ -70,10 +70,13 @@ export async function probeRows(rows: WorkingRow[], deps: TurnDeps): Promise<Wor
         fetchDeps: deps.fetchDeps,
         readRegion: (region) => readRegion(region, deps),
       });
-      persistProbe(deps.db, claim.id, deps.clock.now(), result);
+      const probedAt = deps.clock.now();
+      persistProbe(deps.db, claim.id, probedAt, result);
       row.verdict = result.verdict.verdict;
+      row.verdictAt = probedAt.toISOString();
       row.residualRisk = false;
       if (result.verdict.verdict === "changed") {
+        row.priorValue = row.value;
         row.value = result.verdict.newValue;
         row.quote = result.verdict.quote;
       }

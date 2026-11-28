@@ -120,7 +120,11 @@ export async function* webAnswer(
   if (memoryNote) log.memoryNote = memoryNote;
 
   const rows = claimRows(question, selected.passages.filter((passage) => cited.has(passage.sourceN)), evidence);
-  yield* finish(input, deps, now, log, started, body, evidenceSources(selected.sources, [...cited], now), rows);
+  const quotes = new Map<number, string>();
+  for (const passage of selected.passages) {
+    if (!quotes.has(passage.sourceN)) quotes.set(passage.sourceN, passage.text);
+  }
+  yield* finish(input, deps, now, log, started, body, evidenceSources(selected.sources, [...cited], now, quotes), rows);
 }
 
 async function* finish(
@@ -138,7 +142,7 @@ async function* finish(
   log.elapsedMs = Math.max(0, deps.clock.now().getTime() - started);
   yield { event: "work_log", ...log };
   persistTurn(input, deps, "fresh", input.message.trim(), text, rows, now);
-  yield { event: "done", text };
+  yield { event: "done", text, shape: "plain", checkedAt: deps.clock.now().toISOString() };
 }
 
 async function gather(hits: SearchHit[], deps: TurnDeps, log: WorkLog): Promise<Evidence[]> {
@@ -211,6 +215,7 @@ function evidenceSources(
   sources: ReturnType<typeof selectPassages>["sources"],
   cited: number[],
   now: Date,
+  quotes: Map<number, string> = new Map(),
 ): SourceItem[] {
   return sources.map((source) => ({
     id: `s${source.n}`,
@@ -222,6 +227,8 @@ function evidenceSources(
     kind: source.kind,
     cited: cited.includes(source.n),
     checkedAt: now.toISOString(),
+    quote: quotes.get(source.n),
+    party: source.kind === "snippet" ? "third" as const : "none" as const,
   }));
 }
 

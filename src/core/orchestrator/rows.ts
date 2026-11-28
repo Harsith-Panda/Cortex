@@ -109,8 +109,42 @@ export function markConflicts(rows: WorkingRow[]): void {
   }
 }
 
-export function publicRow(row: WorkingRow): CardRow {
+/** The server chooses the entry. A component must not infer this from the rows. */
+export function entryShape(
+  intent: "recall" | "recheck" | "fresh" | "followup" | "chat" | "meta",
+  rows: Array<{ entity: string }>,
+): "plain" | "ledger" | "recall" {
+  if (intent === "recall") return "recall";
+  if (intent === "recheck") return "ledger";
+  const names = new Set(rows.map((row) => row.entity.toLowerCase()));
+  return names.size > 1 ? "ledger" : "plain";
+}
+
+/** Fills age, verdictAt and the shelf numbers. Call this on every row that leaves the server. */
+export function publish(row: CardRow): CardRow {
+  const ageS = row.ageS ?? null;
+  const trustS = row.trustS ?? null;
+  const shelfS = row.shelfS ?? null;
+  const shelf = shelfS != null && shelfS > 0 ? shelfS : 0;
+  const age = shelf > 0 && ageS != null ? Math.min(1, Math.max(0, ageS / shelf)) : 0;
   return {
+    ...row,
+    ageS,
+    trustS,
+    shelfS,
+    age,
+    verdictAt: row.verdictAt ?? null,
+    priorValue: row.priorValue ?? null,
+    hash: row.hash ?? null,
+    party: row.party ?? (row.seeded ? "memory" : "none"),
+  };
+}
+
+export function publicRow(row: WorkingRow): CardRow {
+  const hash = row.claim?.evidenceHash ?? row.pendingClaim?.hash ?? null;
+  const first = row.claim?.firstParty ?? row.pendingClaim?.firstParty ?? false;
+  const party = row.seeded ? "memory" : row.note?.startsWith("per ") ? "third" : first ? "first" : row.sourceUrl ? "third" : "none";
+  return publish({
     id: row.id,
     entity: row.entity,
     attribute: row.attribute,
@@ -124,10 +158,14 @@ export function publicRow(row: WorkingRow): CardRow {
     kind: row.kind,
     residualRisk: row.residualRisk,
     note: row.note,
-    ageS: row.ageS,
-    trustS: row.trustS,
-    shelfS: row.shelfS,
-  };
+    ageS: row.ageS ?? null,
+    trustS: row.trustS ?? null,
+    shelfS: row.shelfS ?? null,
+    verdictAt: row.verdictAt ?? null,
+    priorValue: row.priorValue ?? null,
+    hash: hash ? hash.slice(0, 4) : null,
+    party,
+  });
 }
 
 function uniqueClaims(claims: ListedClaim[]): ListedClaim[] {

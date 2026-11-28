@@ -15,9 +15,19 @@ export const cardRowSchema = z.object({
   kind: z.enum(["figure", "statement"]),
   residualRisk: z.boolean(),
   note: z.string().optional(),
-  ageS: z.number().optional(),
-  trustS: z.number().optional(),
-  shelfS: z.number().optional(),
+  /** Seconds since the claim was observed. Null when the row has no clock. */
+  ageS: z.number().nullable().optional(),
+  trustS: z.number().nullable().optional(),
+  shelfS: z.number().nullable().optional(),
+  /** ageS / shelfS, clamped 0–1. The UI applies this as --age and does not divide. */
+  age: z.number().optional(),
+  /** ISO time of the probe that produced the verdict. Null when nothing was probed. */
+  verdictAt: z.string().nullable().optional(),
+  /** Previous value when a probe returned changed. Null otherwise. */
+  priorValue: z.string().nullable().optional(),
+  /** First four characters of the evidence hash, for the peek. */
+  hash: z.string().nullable().optional(),
+  party: z.enum(["first", "third", "memory", "none"]).optional(),
 });
 
 export type CardRow = z.infer<typeof cardRowSchema>;
@@ -26,7 +36,12 @@ export const cortexEventSchema = z.discriminatedUnion("event", [
   z.object({ event: z.literal("status"), text: z.string() }),
   z.object({ event: z.literal("intent"), intent: z.enum(INTENTS), confidence: z.number() }),
   z.object({ event: z.literal("time_reading"), phrase: z.string(), reading: z.string() }),
-  z.object({ event: z.literal("card"), rows: z.array(cardRowSchema) }),
+  z.object({
+    event: z.literal("card"),
+    rows: z.array(cardRowSchema),
+    /** The server picks the entry shape. The UI does not. */
+    shape: z.enum(["plain", "ledger", "recall"]).optional(),
+  }),
   z.object({ event: z.literal("card_patch"), rows: z.array(cardRowSchema) }),
   z.object({ event: z.literal("airlock"), removed: z.array(z.string()) }),
   z.object({ event: z.literal("token"), text: z.string() }),
@@ -44,6 +59,9 @@ export const cortexEventSchema = z.discriminatedUnion("event", [
       kind: z.enum(["page", "snippet"]).optional(),
       cited: z.boolean().optional(),
       checkedAt: z.string().optional(),
+      quote: z.string().optional(),
+      hash: z.string().optional(),
+      party: z.enum(["first", "third", "memory", "none"]).optional(),
     })),
   }),
   z.object({ event: z.literal("degraded"), reason: z.string() }),
@@ -67,7 +85,13 @@ export const cortexEventSchema = z.discriminatedUnion("event", [
     reading: z.string(),
   }),
   z.object({ event: z.literal("recheck_action"), label: z.string() }),
-  z.object({ event: z.literal("done"), text: z.string() }),
+  z.object({
+    event: z.literal("done"),
+    text: z.string(),
+    shape: z.enum(["plain", "ledger", "recall"]).optional(),
+    /** ISO time the turn finished checking. The ledger footer prints this. */
+    checkedAt: z.string().optional(),
+  }),
   z.object({ event: z.literal("error"), message: z.string() }),
 ]);
 

@@ -4,7 +4,7 @@ import { parseMath } from "../router/intent";
 import { speak, templateSummary, type SpeakerRow } from "../speaker/speak";
 import type { TimeWindow } from "../time/resolve";
 import { persistTurn } from "./persist";
-import { NO_SOURCE, type WorkingRow } from "./rows";
+import { NO_SOURCE, publish, type WorkingRow } from "./rows";
 import type { TurnDeps, TurnInput } from "./turn";
 
 const BUSY = "Model busy, showing verified facts only";
@@ -61,7 +61,19 @@ export async function narrate(
   events.push({ event: "token", text });
   const sources = factual
     .filter((row) => row.sourceUrl)
-    .map((row, index) => ({ id: `r${index + 1}`, url: row.sourceUrl ?? "", seeded: row.seeded }));
+    .map((row, index) => ({
+      id: row.id,
+      url: row.sourceUrl ?? "",
+      seeded: row.seeded,
+      n: index + 1,
+      domain: hostOf(row.sourceUrl ?? ""),
+      kind: row.note?.startsWith("per ") ? "snippet" as const : "page" as const,
+      cited: true,
+      checkedAt: row.verdictAt ?? undefined,
+      quote: row.quote ?? undefined,
+      hash: row.hash ?? undefined,
+      party: row.party,
+    }));
   if (sources.length > 0) events.push({ event: "sources", sources });
   const unproven = rows.some((row) => row.claim && (!row.sourceUrl || !row.quote));
   return { text: unproven ? `${text} ${NO_SOURCE}` : text, events };
@@ -87,11 +99,11 @@ export async function* chatTurn(
       asOf: null,
       verdict: "served",
       seeded: false,
-      kind: "figure",
+      kind: "figure" as const,
       residualRisk: false,
       note: "computed, not from the web",
-    }];
-  yield { event: "card", rows };
+    }].map((row) => publish(row));
+  yield { event: "card", rows, shape: "plain" };
   const spoken = await speak({
     userMessage: input.message,
     now: now.toISOString(),
@@ -123,7 +135,15 @@ export async function* chatTurn(
   if (spoken.degraded) yield { event: "degraded", reason: BUSY };
   yield { event: "token", text };
   persistTurn(input, deps, intent, input.message, text, [], now);
-  yield { event: "done", text };
+  yield { event: "done", text, shape: "plain", checkedAt: now.toISOString() };
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
 
 function narratable(row: WorkingRow): boolean {
