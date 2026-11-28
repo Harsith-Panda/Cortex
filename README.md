@@ -2,7 +2,7 @@
 
 A chat agent with **one tool: web search**. Answers are stored as claims with a shelf life, then probed or re-researched when they age. Free models on purpose — the harness (routing, memory, verification, airlock) does the exact work; the model writes the words.
 
-Read [DESIGN.md](./DESIGN.md) for architecture (Mermaid diagrams of the harness and prompt flow), rejected options, and measured results. See [AGENTS.md](./AGENTS.md) for invariants.
+Read [DESIGN.md](./DESIGN.md) (one-page: how / why / rejected / next week + results). Full harness diagrams and prompt flow: [ARCHITECTURE.md](./ARCHITECTURE.md). Invariants: [AGENTS.md](./AGENTS.md).
 
 ## Free keys (no credit card)
 
@@ -38,3 +38,13 @@ Then chat normally: news, prices, “what did I ask about X?”, “is that stil
 ## Useful scripts
 
 `npm test` · `npm run typecheck` · `npm run eval` · `npm run eval:ablate` · `npm run measure` · `npm run seed`
+
+## Live evidence (opt-in)
+
+| Command | What it proves | Cost |
+|---|---|---|
+| `npm run demo:nollm` | The three brief prompts through the real harness with **zero successful model calls**. Prints the ledger cards and work logs; exits non-zero if a card needs a model. | No keys, no network |
+| `npm run eval:live -- --yes` | 12 blind live cases (`evals/cases/blind.ts`) against real Groq + Tavily. Writes redacted, bounded transcripts to `evals/results/live-blind.json`. | Real quota; requires `GROQ_API_KEY` + `TAVILY_API_KEY` |
+| `npm run measure:live -- --yes [--passes=2]` | Card vs first-token vs total latency from real SSE events. Writes `evals/results/latency-live.json`. | Real quota |
+
+Both live commands refuse to run without `--yes`. The blind set was written after the harness was frozen and is never used to tune prompts, zones or guards; report its real number even when it is ugly. When the blind set finds a real defect, record the root cause in `evals/results/live-blind-triage.md`, fix the harness, add a deterministic regression test, and re-run — never silently edit the old result. Without keys, `CORTEX_MODE=replay` plus `npm test` / `npm run eval` stay hermetic.
