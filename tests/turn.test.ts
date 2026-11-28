@@ -6,6 +6,7 @@ import { locateEvidence } from "../src/core/freshness/region";
 import { insertRecordedClaim } from "../src/core/freshness/store";
 import { WINDOWS } from "../src/core/freshness/volatility";
 import { forcedFresh, handleTurn } from "../src/core/orchestrator/turn";
+import { isFollowup } from "../src/core/router/followup";
 import { heuristicIntent, parseMath } from "../src/core/router/intent";
 import { numbersAreGrounded } from "../src/core/speaker/speak";
 import { fixedClock } from "../src/core/time/clock";
@@ -36,6 +37,10 @@ describe("intent heuristics", () => {
     expect(heuristicIntent(SAMPLES[2]).intent).toBe("recheck");
     for (const sample of SAMPLES) expect(heuristicIntent(sample).confidence).toBeGreaterThanOrEqual(0.8);
     expect(heuristicIntent("hello").intent).toBe("chat");
+    expect(heuristicIntent("hello there").intent).toBe("chat");
+    expect(heuristicIntent("hey folks").intent).toBe("chat");
+    expect(isFollowup("hello there")).toBe(false);
+    expect(heuristicIntent("hello pricing").intent).toBe("fresh");
     expect(heuristicIntent("bun production readiness")).toMatchObject({ intent: "fresh", confidence: 0.9 });
     for (const question of ["is bun ready for production?", "AQI of Delhi", "who is the PM of India", "explain how DNS works"]) {
       expect(heuristicIntent(question)).toMatchObject({ intent: "fresh" });
@@ -139,6 +144,13 @@ describe("sample prompts in replay", () => {
     expect(helloDone && helloDone.event === "done" && helloDone.text).toMatch(/hi|ask me/i);
     expect(searches).toBe(0);
 
+    // A social tail must not look like the anaphoric "there" and open a search.
+    const greeting = await ask(db, "hello there", search);
+    expect(searches).toBe(0);
+    expect(greeting.events.some((event) => event.event === "intent" && event.intent === "chat")).toBe(true);
+    const greetingDone = greeting.events.find((event) => event.event === "done");
+    expect(greetingDone && greetingDone.event === "done" && greetingDone.text).toMatch(/hi|ask me/i);
+
     const identity = await ask(db, "what are we?", search);
     expect(searches).toBe(0);
     const identityDone = identity.events.find((event) => event.event === "done");
@@ -154,6 +166,29 @@ describe("sample prompts in replay", () => {
 
     const fresh = await ask(db, "who won yesterday", search);
     expect(fresh.events.some((event) => event.event === "status" && event.text.includes("credits"))).toBe(true);
+  });
+
+  it("stores a stated shortlist instead of researching it", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    let searches = 0;
+    const search: SearchClient = {
+      async search() {
+        searches += 1;
+        return { ok: false, reason: "credits", creditsUsed: 30 };
+      },
+    };
+    const stated = await ask(db, "Shortlist 5 CRM tools for a 20-person sales team.", search);
+    expect(searches).toBe(0);
+    expect(stated.events.some((event) => event.event === "intent" && event.intent === "fresh")).toBe(true);
+    const storedDone = stated.events.find((event) => event.event === "done");
+    expect(storedDone && storedDone.event === "done" && storedDone.text).toMatch(/saved|noted/i);
+    const rows = db.prepare("SELECT text FROM turns WHERE thread_id = ? AND role = 'user'").all(DEMO_THREAD) as Array<{ text: string }>;
+    expect(rows.some((row) => /Shortlist 5 CRM tools/.test(row.text))).toBe(true);
+
+    // A question still routes to research, never to the store path.
+    await ask(db, "Shortlist 5 CRM tools for a 20-person sales team?", search);
+    expect(searches).toBeGreaterThan(0);
   });
 
   it("streams a sample prompt over HTTP", async () => {

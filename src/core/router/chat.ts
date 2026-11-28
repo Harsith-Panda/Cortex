@@ -10,6 +10,13 @@ export const IDENTITY = /^(?:what|who)\s+(?:are|am|is)\s+(?:we|you|i|us)\b|\b(?:
 export const SMALL_TALK =
   /^(?:hi|hello|hey|yo|thanks|thank you|thx|good (?:morning|evening|afternoon)|bye|ok(?:ay)?|cool|nice|great|awesome|sure|yep|yeah|nope|nah|lol|haha|how are you|how(?:'s| is) it going|what(?:'s| is) up|what(?:'s| is) new|nice to meet you)\b[\s!.,?]*$/i;
 
+/**
+ * Greetings with a social tail ("hello there", "hey folks") carry no subject.
+ * Without this, "there" looks like an anaphoric pronoun and opens a web search.
+ */
+export const GREETING =
+  /^(?:hi|hello|hey|yo|good (?:morning|evening|afternoon))\b(?:\s+(?:there|mate|friend|folks|everyone|everybody|team|all))?[\s!.,?]*$/i;
+
 /** Vague pointer with no noun ("what is this?") — ask for detail, don't search junk. */
 export const VAGUE_POINT = /^(?:what|who)\s+(?:is|are|was|were)\s+(?:this|that|it|these|those)\s*\??$/i;
 
@@ -36,7 +43,7 @@ export function isIncompleteAsk(text: string): boolean {
 
 export function isIdentityOrChat(text: string): boolean {
   const trimmed = text.trim();
-  return IDENTITY.test(trimmed) || SMALL_TALK.test(trimmed) || VAGUE_POINT.test(trimmed) || isIncompleteAsk(trimmed);
+  return IDENTITY.test(trimmed) || SMALL_TALK.test(trimmed) || GREETING.test(trimmed) || VAGUE_POINT.test(trimmed) || isIncompleteAsk(trimmed);
 }
 
 /**

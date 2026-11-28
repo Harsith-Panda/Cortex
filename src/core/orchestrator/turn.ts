@@ -266,7 +266,12 @@ function servable(row: WorkingRow): boolean {
 function isUserList(message: string): boolean {
   if (message.includes("?")) return false;
   const parts = message.split(",").map((part) => part.trim()).filter(Boolean);
-  return parts.length >= 3 && parts.every((part) => part.split(/\s+/).length <= 3);
+  if (parts.length >= 3 && parts.every((part) => part.split(/\s+/).length <= 3)) return true;
+  // "Shortlist 5 CRM tools for a 20-person sales team." is the user handing us a list,
+  // not a question to research. Store it so a later "has any pricing changed?" can use it.
+  const stated = /^(?:(?:please\s+)?(?:shortlist|list|pick|choose)\b|we\s+(?:shortlisted|picked|chose)\b)/i.test(message.trim());
+  const counted = /\b\d+\s+(?:crm\s+)?(?:tools?|options?|items?|vendors?|companies|names|products|services|brands)\b/i.test(message);
+  return stated && counted;
 }
 
 function clockLabel(at: Date, timeZone: string): string {

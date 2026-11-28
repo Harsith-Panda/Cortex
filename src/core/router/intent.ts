@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { INTENTS, type Intent } from "../ledger/recall";
 import { asksRecheck } from "../freshness/zone";
-import { IDENTITY, SMALL_TALK, VAGUE_POINT, isIdentityOrChat, isIncompleteAsk } from "./chat";
+import { GREETING, IDENTITY, SMALL_TALK, VAGUE_POINT, isIdentityOrChat, isIncompleteAsk } from "./chat";
 import { isFollowup } from "./followup";
 import { memoryAsk } from "./memory";
 
@@ -44,6 +44,7 @@ export function heuristicIntent(text: string, datePhrases: string[] = [], recent
   if (IDENTITY.test(trimmed)) return { intent: "meta", confidence: 0.95, queries: [] };
   if (
     SMALL_TALK.test(trimmed)
+    || GREETING.test(trimmed)
     || VAGUE_POINT.test(trimmed)
     || isIncompleteAsk(trimmed)
     || REWRITE.test(trimmed)

@@ -14,7 +14,10 @@
     "typecheck": "tsc --noEmit",
     "eval": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import tsx evals/run.ts",
     "eval:ablate": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import tsx evals/ablate.ts",
+    "eval:live": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import tsx evals/live.ts",
     "measure": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import tsx evals/measure.ts",
+    "measure:live": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import tsx evals/measure-live.ts",
+    "demo:nollm": "node --disable-warning=ExperimentalWarning --import tsx evals/demo-nollm.ts",
     "seed": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import tsx src/server/seed.ts"
   },
   "dependencies": {
