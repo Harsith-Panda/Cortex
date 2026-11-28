@@ -22,6 +22,8 @@ const SUMMARY = [
 /** Phrasings of "I said / you said / we discussed / earlier". Each needs a first or second person. */
 const CUES = [
   /\b(?:did|have|had|was|were)\s+(?:i|we)\s+(?:\w+\s+){0,2}?(?:ask|asked|say|said|tell|told|mention|mentioned|search|searched|discuss|discussed|talk|talked|speak|spoke|check|checked|look|looked|query|queried|request|requested|wonder|wondered|type|typed)\b/i,
+  // After typo repair: "What I did ask about…" (was "Idid").
+  /\b(?:i|we)\s+did\s+(?:ask|say|tell|mention|search|check|look)\b/i,
   /\b(?:i|we)\s+(?:\w+\s+){0,2}?(?:asked|said|told|mentioned|searched|queried|discussed|talked|spoke|shortlisted|picked|chose|compared|decided)\b/i,
   /\byou\s+(?:\w+\s+){0,2}?(?:told|said|answered|replied|gave|showed|mentioned|found|searched|recommended|suggested)\b/i,
   /\bwhat\s+(?:did|have)\s+you\s+(?:\w+\s+){0,2}?(?:tell|say|told|said|answer|find|found|reply|give|gave|show|showed|recommend)/i,
@@ -52,12 +54,28 @@ const RECALL_WORDS = new Set([
 
 const LIST_WORDS = /\b(?:what\s+all|what\s+else|everything|all\s+(?:my|the|of)|so\s+far|history|list|recap|summari[sz]e)\b/i;
 
+/**
+ * Fix common glued typos before cue matching: "Iast"/"Ilast" → "I last", "Idid" → "I did",
+ * "did last ask" (missing I) → "did I last ask". Code only — the model never sees these.
+ */
+export function normalizeMemoryCue(text: string): string {
+  return text
+    // "I last" with the space gone and often the leading "l" dropped → "Iast".
+    .replace(/\bIast\b/gi, "I last")
+    .replace(/\b(I|we|you)(last|first|earlier|previous|recent|latest|did|have|had|asked|said|told|mentioned|searched)\b/gi, "$1 $2")
+    .replace(/\b(did|have|had|was|were)(I|we|you)\b/gi, "$1 $2")
+    .replace(/\b(last|earlier|previous|recent)(ask|asked|question|questions|query|queries)\b/gi, "$1 $2")
+    // Dropped pronoun: "What did last ask about…" → "What did I last ask about…"
+    .replace(/\b(did|have|had)\s+(last|earlier|previously)\s+(ask|asked|say|said|tell|told)\b/gi, "$1 I $2 $3");
+}
+
 export function memoryAsk(text: string, datePhrases: string[] = []): MemoryAsk | null {
-  if (SUMMARY.some((pattern) => pattern.test(text))) return { kind: "summary" };
-  if (!CUES.some((pattern) => pattern.test(text))) return null;
-  const terms = memoryTerms(text, datePhrases);
+  const normalized = normalizeMemoryCue(text);
+  if (SUMMARY.some((pattern) => pattern.test(normalized))) return { kind: "summary" };
+  if (!CUES.some((pattern) => pattern.test(normalized))) return null;
+  const terms = memoryTerms(normalized, datePhrases);
   if (terms.length === 0) return { kind: "list", terms };
-  return LIST_WORDS.test(text) && terms.length <= 1 ? { kind: "list", terms } : { kind: "topic", terms };
+  return LIST_WORDS.test(normalized) && terms.length <= 1 ? { kind: "list", terms } : { kind: "topic", terms };
 }
 
 export function isMemoryQuestion(text: string): boolean {
@@ -66,7 +84,7 @@ export function isMemoryQuestion(text: string): boolean {
 
 /** The subject of a memory question, with the date phrases and the recall words taken out. */
 export function memoryTerms(text: string, datePhrases: string[] = []): string[] {
-  let rest = text;
+  let rest = normalizeMemoryCue(text);
   for (const phrase of datePhrases) {
     if (phrase.length > 0) rest = rest.replace(new RegExp(escape(phrase), "i"), " ");
   }

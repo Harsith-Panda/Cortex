@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import express, { type Express } from "express";
 import { z } from "zod";
 import { createServer as createViteServer } from "vite";
+import { deleteThread } from "../core/ledger/delete";
 import { listThreadTurns, listThreads, latestClaims } from "../core/ledger/list";
 import { publicRow, toRow } from "../core/orchestrator/rows";
 import type { Clock } from "../core/time/clock";
@@ -39,6 +40,7 @@ export async function createApp(env: Env, client: ClientMode, ctx?: AppContext):
     res.json(healthBody(env, ctx?.db, ctx?.clock.now()));
   });
 
+  /** Ledger thread index (facts live here). The UI thread *list* is browser-local; this is for demo import / recovery. */
   app.get("/api/threads", (_req, res) => {
     res.json({ threads: ctx ? listThreads(ctx.db) : [] });
   });
@@ -49,6 +51,20 @@ export async function createApp(env: Env, client: ClientMode, ctx?: AppContext):
       return;
     }
     res.json({ turns: listThreadTurns(ctx.db, String(req.params.id)) });
+  });
+
+  app.delete("/api/threads/:id", (req, res) => {
+    if (!ctx) {
+      res.status(503).json({ ok: false, message: "Ledger is not ready." });
+      return;
+    }
+    const threadId = String(req.params.id).trim();
+    if (!threadId || threadId.length > 80) {
+      res.status(400).json({ ok: false, message: "Thread id is invalid." });
+      return;
+    }
+    const result = deleteThread(ctx.db, threadId);
+    res.json({ ok: true, ...result });
   });
 
   app.get("/api/ledger", (req, res) => {

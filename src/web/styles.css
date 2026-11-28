@@ -1203,12 +1203,27 @@ tr.dashed th {
   padding: 8px 0;
 }
 
+.thread-note {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
 .thread-list li {
   border-top: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
   padding: 4px 0;
 }
 
-.thread-list button {
+.thread-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.thread-list .thread-row > button:first-child {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1227,13 +1242,34 @@ tr.dashed th {
   transition: background-color 140ms ease;
 }
 
-.thread-list button:hover {
+.thread-list .thread-row > button:first-child:hover {
   background: var(--secondary);
 }
 
-.thread-list button.current {
+.thread-list .thread-row > button:first-child.current {
   background: var(--secondary);
   border-left-color: var(--ring);
+}
+
+.thread-delete {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.thread-delete:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+.thread-delete svg {
+  width: 15px;
+  height: 15px;
 }
 
 .thread-new {

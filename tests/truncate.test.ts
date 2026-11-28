@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { openLedger } from "../src/core/ledger/db";
 import { claimsMatching } from "../src/core/ledger/list";
 import { insertTurn } from "../src/core/ledger/recall";
+import { deleteThread } from "../src/core/ledger/delete";
 import { truncateFromTurn } from "../src/core/ledger/truncate";
 import { insertRecordedClaim } from "../src/core/freshness/store";
 import { handleTurn } from "../src/core/orchestrator/turn";
@@ -15,6 +16,34 @@ const databases: Array<{ close: () => void }> = [];
 
 afterEach(() => {
   for (const db of databases.splice(0)) db.close();
+});
+
+describe("delete thread", () => {
+  it("removes every turn and claim for that chat", () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    const at = new Date("2026-11-28T00:00:00.000Z");
+    const user = insertTurn(db, {
+      threadId: "gone", role: "user", text: "Who is Spider-Man?", at, timeZone: ZONE, intent: "fresh", seeded: false, outcome: "answered", topicKey: "spider man",
+    });
+    const assistant = insertTurn(db, {
+      threadId: "gone", role: "assistant", text: "Peter Parker [1]", at, timeZone: ZONE, intent: "fresh", seeded: false, outcome: "answered", topicKey: "spider man",
+    });
+    insertRecordedClaim(db, {
+      turnId: assistant, entity: "marvel.com", attribute: "alter ego", value: "Peter Parker", quote: "Peter Parker",
+      sourceUrl: "https://marvel.com/a", sourceDomain: "marvel.com", firstParty: true, observedAt: at,
+      volatility: "stable", trustS: 60, shelfS: 86_400, evidenceHash: "h", evidenceNorm: "Peter Parker", evidenceKind: "snippet", topicKey: "spider man",
+    });
+    insertTurn(db, {
+      threadId: "keep", role: "user", text: "AQI of Delhi", at, timeZone: ZONE, intent: "fresh", seeded: false, outcome: "answered", topicKey: "aqi delhi",
+    });
+
+    expect(deleteThread(db, "gone")).toEqual({ turns: 2, claims: 1 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM turns WHERE thread_id = 'gone'").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM claims").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM turns WHERE thread_id = 'keep'").get()).toEqual({ n: 1 });
+    expect(user).toBeGreaterThan(0);
+  });
 });
 
 describe("truncate / edit prompt", () => {

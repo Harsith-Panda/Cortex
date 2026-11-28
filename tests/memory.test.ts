@@ -9,7 +9,7 @@ import { handleTurn } from "../src/core/orchestrator/turn";
 import { heuristicIntent } from "../src/core/router/intent";
 import { fold, termIn } from "../src/core/ledger/match";
 import { followupQuery, planFollowup, refersToPriorFact, isFollowup, TOPIC_PROBE } from "../src/core/router/followup";
-import { memoryAsk, statedFact, subjectText } from "../src/core/router/memory";
+import { memoryAsk, normalizeMemoryCue, statedFact, subjectText } from "../src/core/router/memory";
 import type { Clock } from "../src/core/time/clock";
 import type { FetchDeps } from "../src/search/fetch";
 import type { SearchClient, SearchResult } from "../src/search/tavily";
@@ -95,6 +95,17 @@ describe("intent: search by default, memory only on a memory cue", () => {
     expect(statedFact("Remember that my team has 20 people")).not.toBeNull();
     expect(statedFact("what is the weather")).toBeNull();
     expect(subjectText("Has Neon changed pricing since Monday?")).toBe("neon pricing");
+  });
+
+  it("repairs glued typos so memory cues still match (Iast → I last)", () => {
+    expect(normalizeMemoryCue("What did Iast ask about spider?")).toBe("What did I last ask about spider?");
+    expect(normalizeMemoryCue("What Idid ask about Tamil Nadu")).toBe("What I did ask about Tamil Nadu");
+    expect(normalizeMemoryCue("What did last ask about spider?")).toBe("What did I last ask about spider?");
+    expect(memoryAsk("What did Iast ask about spider?")).toEqual({ kind: "topic", terms: ["spider"] });
+    expect(memoryAsk("What did last ask about spider?")).toEqual({ kind: "topic", terms: ["spider"] });
+    expect(heuristicIntent("What did Iast ask about spider?").intent).toBe("recall");
+    // Unrelated "IAST" company questions without a memory cue still search.
+    expect(memoryAsk("What is IAST security testing?")).toBeNull();
   });
 });
 
