@@ -6,6 +6,7 @@ import { ROUTER_JSON_SCHEMA, routerSchema } from "../core/router/intent";
 import { systemClock } from "../core/time/clock";
 import { backfillMemory } from "../core/ledger/backfill";
 import { openLedger } from "../core/ledger/db";
+import { pruneLedgerIfNeeded } from "../core/ledger/prune";
 import { Limiter } from "../llm/limiter";
 import { missingModelIds } from "../llm/models";
 import { loadFixtures, replayTransport } from "../llm/replay";
@@ -29,6 +30,12 @@ backfillMemory(db);
 // Seed against fixed demo-today so "Monday" / "Last Tuesday" match the starter prompts.
 // Rewrites the demo thread when dates are stale; `npm run seed` forces a full refresh.
 if (env.CORTEX_SEED === "1") seedDemo(db, demoClock(), env.USER_TIMEZONE);
+const pruned = pruneLedgerIfNeeded(db, env.DB_PATH, env.DB_MAX_BYTES);
+if (pruned && pruned.removedTurns > 0) {
+  console.log(
+    `Pruned ledger ${pruned.beforeBytes}→${pruned.afterBytes} live bytes (removed ${pruned.removedTurns} turns, ${pruned.removedClaims} claims)`,
+  );
+}
 
 const limiter = new Limiter();
 const transport = env.CORTEX_MODE === "replay" ? replayTransport(loadFixtures("evals/fixtures/llm")) : fetchTransport();

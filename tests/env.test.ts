@@ -51,8 +51,8 @@ describe("env example", () => {
     expect(() => loadEnv(source)).not.toThrow();
   });
 
-  it("rejects a public bind address", () => {
-    expect(() => loadEnv({ HOST: "0.0.0.0" })).toThrow(/HOST/);
+  it("allows 0.0.0.0 for cloud hosts (Railway/Fly)", () => {
+    expect(loadEnv({ HOST: "0.0.0.0" }).HOST).toBe("0.0.0.0");
   });
 
   it("rejects an unknown mode", () => {

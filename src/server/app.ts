@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createServer as createViteServer } from "vite";
 import { deleteThread } from "../core/ledger/delete";
 import { listThreadTurns, listThreads, latestClaims } from "../core/ledger/list";
+import { pruneLedgerIfNeeded } from "../core/ledger/prune";
 import { publicRow, toRow } from "../core/orchestrator/rows";
 import type { Clock } from "../core/time/clock";
 import type { TurnInput } from "../core/orchestrator/turn";
@@ -110,6 +111,14 @@ export async function createApp(env: Env, client: ClientMode, ctx?: AppContext):
       res.write(encodeEvent({ event: "error", message }));
     }
     res.end();
+    const db = ctx.db;
+    setImmediate(() => {
+      try {
+        pruneLedgerIfNeeded(db, env.DB_PATH, env.DB_MAX_BYTES);
+      } catch (error) {
+        console.error("Ledger prune failed", error);
+      }
+    });
   });
 
   if (client === "vite") {

@@ -17,11 +17,16 @@ export const envSchema = z.object({
   CORTEX_MODEL_GEMINI_FALLBACK: z.string().default(""),
   CORTEX_MODEL_GEMINI_BULK: z.string().default(""),
   HOST: z
-    .enum(["127.0.0.1", "localhost"])
+    .enum(["127.0.0.1", "localhost", "0.0.0.0"])
     .default("127.0.0.1")
     .transform((host) => (host === "localhost" ? "127.0.0.1" : host)),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DB_PATH: z.string().min(1).default("./data/cortex.db"),
+  /**
+   * Soft cap on live SQLite bytes (pages in use, not file size). Oldest non-seeded turns are
+   * dropped when exceeded. 0 = off. Default ~350 MB leaves headroom on a 0.5 GB Railway volume.
+   */
+  DB_MAX_BYTES: z.coerce.number().int().min(0).max(500_000_000).default(350_000_000),
   USER_TIMEZONE: z
     .string()
     .min(1)
