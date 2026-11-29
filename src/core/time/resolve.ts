@@ -12,6 +12,41 @@ export type TimeWindow = {
   endDate: string;
 };
 
+/** Words that only ask what a date phrase means — not a web subject. */
+const CALENDAR_SCAFFOLD =
+  /\b(?:which|what|when|date|day|does|did|do|is|was|were|the|a|an|of|on|to|for|refer|refers|referring|mean|means|meant|please|tell|me|about|exactly|precisely|again)\b/gi;
+
+/**
+ * True when every content word is a resolved date phrase (or calendar scaffolding).
+ * "Which date does yesterday refer to?" → true. "Who won yesterday?" → false.
+ */
+export function isPureCalendarAsk(text: string, datePhrases: string[]): boolean {
+  if (datePhrases.length === 0) return false;
+  let rest = text;
+  for (const phrase of [...datePhrases].sort((a, b) => b.length - a.length)) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    rest = rest.replace(new RegExp(escaped, "ig"), " ");
+  }
+  rest = rest.replace(CALENDAR_SCAFFOLD, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return rest.length === 0;
+}
+
+/** Code-owned reply for pure calendar asks. Never invents a date the windows did not resolve. */
+export function calendarReply(windows: TimeWindow[], now: Date, timeZone: string): string {
+  const today = formatReadingDate(localDate(now, timeZone));
+  const lines = [...new Set(windows.map((window) => {
+    const start = formatReadingDate(isoToLocal(window.startDate));
+    if (window.startDate === window.endDate) return `'${window.phrase}' is ${start}.`;
+    return `'${window.phrase}' is ${start}\u2013${formatReadingDate(isoToLocal(window.endDate))}.`;
+  }))];
+  return `${lines.join(" ")} Today is ${today}.`;
+}
+
+function isoToLocal(iso: string): LocalDate {
+  const [year, month, day] = iso.split("-").map(Number);
+  return { year: year!, month: month!, day: day! };
+}
+
 const WEEKDAY = "sunday|monday|tuesday|wednesday|thursday|friday|saturday";
 const WEEKDAY_PHRASE = new RegExp(`^(?:(?:this|last|next)\\s+)?(?:${WEEKDAY})$`, "i");
 const LAST_WEEKDAY = new RegExp(`^last\\s+(?:${WEEKDAY})$`, "i");

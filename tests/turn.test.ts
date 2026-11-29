@@ -47,8 +47,32 @@ describe("intent heuristics", () => {
       expect(heuristicIntent(question).confidence).toBeGreaterThanOrEqual(0.8);
     }
     expect(parseMath("2 + 2")).toBe(4);
+    expect(heuristicIntent("Which date does yesterday refer to?", ["yesterday"]).intent).toBe("chat");
+    expect(heuristicIntent("What was the date yesterday?", ["yesterday"]).intent).toBe("chat");
+    expect(heuristicIntent("Who won the match yesterday?", ["yesterday"]).intent).toBe("fresh");
     expect(forcedFresh("Search fresh: What did I ask on 3 November?")).toBe("What did I ask on 3 November?");
     expect(forcedFresh("What did I ask on 3 November?")).toBeNull();
+  });
+
+  it("answers pure calendar asks from the clock with no search", async () => {
+    const db = openLedger(":memory:");
+    databases.push(db);
+    let searched = 0;
+    const search: SearchClient = {
+      async search() {
+        searched += 1;
+        return { ok: true, hits: [], cached: false, creditsUsed: 0 };
+      },
+    };
+    const { events } = await ask(db, "Which date does yesterday refer to?", search);
+    expect(searched).toBe(0);
+    expect(events.some((event) => event.event === "intent" && event.intent === "chat")).toBe(true);
+    expect(events.some((event) => event.event === "time_reading" && /yesterday/i.test(event.phrase))).toBe(true);
+    const done = events.find((event) => event.event === "done");
+    expect(done && done.event === "done" && done.text).toMatch(/yesterday/i);
+    expect(done && done.event === "done" && done.text).toMatch(/26 Nov 2026|Thu/);
+    const log = events.find((event) => event.event === "work_log");
+    expect(log && log.event === "work_log" && log.queries).toEqual([]);
   });
 });
 

@@ -74,7 +74,7 @@ export async function* handleTurn(input: TurnInput, deps: TurnDeps): AsyncGenera
   yield { event: "intent", intent: routed.intent, confidence: routed.confidence };
 
   if (routed.intent === "chat" || routed.intent === "meta") {
-    yield* chatTurn(input, deps, routed.intent, now);
+    yield* chatTurn(input, deps, routed.intent, now, windows);
     yield { event: "work_log", ...emptyWorkLog() };
     return;
   }

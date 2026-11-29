@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { INTENTS, type Intent } from "../ledger/recall";
 import { asksRecheck } from "../freshness/zone";
+import { isPureCalendarAsk } from "../time/resolve";
 import { GREETING, IDENTITY, SMALL_TALK, VAGUE_POINT, isIdentityOrChat, isIncompleteAsk } from "./chat";
 import { isFollowup } from "./followup";
 import { memoryAsk } from "./memory";
@@ -58,6 +59,10 @@ export function heuristicIntent(text: string, datePhrases: string[] = [], recent
     return { intent: "recall", confidence: 0.95, queries: [] };
   }
   if (asksRecheck(trimmed) || /\bshortlisted\b/i.test(trimmed)) return { intent: "recheck", confidence: 0.9, queries: [] };
+  // Calendar-only asks before follow-up: "which date does yesterday refer to?" must not open search.
+  if (isPureCalendarAsk(trimmed, datePhrases)) {
+    return { intent: "chat", confidence: 0.95, queries: [] };
+  }
   // Continuations before "fresh", including questions that reuse a year/name from this chat.
   // Identity/chat phrases are never follow-ups even if the thread has context.
   if (!isIdentityOrChat(trimmed) && isFollowup(trimmed, recentContext)) {

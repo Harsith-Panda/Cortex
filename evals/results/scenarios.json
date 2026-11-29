@@ -1,8 +1,8 @@
 {
   "suite": "scenarios-1-21",
   "mode": "replay",
-  "startedAt": "2026-11-29T03:41:25.022Z",
-  "finishedAt": "2026-11-29T03:41:25.262Z",
+  "startedAt": "2026-11-29T04:52:22.508Z",
+  "finishedAt": "2026-11-29T04:52:22.715Z",
   "passed": 21,
   "failed": 0,
   "cases": [
@@ -25,7 +25,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 46
+      "elapsedMs": 36
     },
     {
       "id": "02-november-recall-recheck",
@@ -42,7 +42,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 123
+      "elapsedMs": 105
     },
     {
       "id": "03-tuesday-ambiguity",
@@ -59,7 +59,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     },
     {
       "id": "04-minute-change",
@@ -84,7 +84,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 42
+      "elapsedMs": 31
     },
     {
       "id": "05-unchanged-confirmed-live",
@@ -101,7 +101,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 3
+      "elapsedMs": 4
     },
     {
       "id": "06-cosmetic-not-changed",
@@ -118,7 +118,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 3
+      "elapsedMs": 4
     },
     {
       "id": "07-page-gone",
@@ -169,7 +169,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 2
+      "elapsedMs": 3
     },
     {
       "id": "10-stakes-override",
@@ -220,7 +220,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 2
     },
     {
       "id": "13-injection-page",
@@ -262,7 +262,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 6
+      "elapsedMs": 7
     },
     {
       "id": "15-memory-leak",
@@ -329,7 +329,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "18-model-429-fallback",
@@ -359,7 +359,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 2
     },
     {
       "id": "20-invalid-reader-json",
@@ -376,7 +376,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     },
     {
       "id": "21-model-deprecated-404",
@@ -393,7 +393,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 2
+      "elapsedMs": 3
     }
   ],
   "notes": [

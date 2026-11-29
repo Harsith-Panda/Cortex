@@ -31,8 +31,8 @@ describe("GET /api/health", () => {
         setup: { ready: false, missing: ["TAVILY_API_KEY"] },
         quotas: {
           tavilyCreditsToday: 0,
-          searchCap: 60,
-          searchLeft: 60,
+          searchCap: 250,
+          searchLeft: 250,
           rpd: 1000,
           tpd: 200000,
           models: [

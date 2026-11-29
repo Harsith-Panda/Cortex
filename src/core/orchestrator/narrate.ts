@@ -4,7 +4,7 @@ import { describeMiss } from "./norecord";
 import { chatReply, isIdentityOrChat } from "../router/chat";
 import { parseMath } from "../router/intent";
 import { speak, templateSummary, type SpeakerRow } from "../speaker/speak";
-import type { TimeWindow } from "../time/resolve";
+import { calendarReply, isPureCalendarAsk, type TimeWindow } from "../time/resolve";
 import { persistTurn } from "./persist";
 import { NO_SOURCE, publish, type WorkingRow } from "./rows";
 import type { TurnDeps, TurnInput } from "./turn";
@@ -92,8 +92,10 @@ export async function* chatTurn(
   deps: TurnDeps,
   intent: "chat" | "meta",
   now: Date,
+  windows: TimeWindow[] = [],
 ): AsyncGenerator<CortexEvent> {
   const math = parseMath(input.message);
+  const calendar = windows.length > 0 && isPureCalendarAsk(input.message, windows.map((window) => window.phrase));
   const rows: CardRow[] = math == null
     ? []
     : [{
@@ -112,7 +114,7 @@ export async function* chatTurn(
       note: "computed, not from the web",
     }].map((row) => publish(row));
   yield { event: "card", rows, shape: "plain" };
-  // Identity / greetings: code writes the reply (zero LLM). Open chat may use the speaker.
+  // Identity / greetings / calendar / math: code writes the reply (zero LLM). Open chat may use the speaker.
   const scripted = math != null
     ? templateSummary(rows.map((row) => ({
       id: row.id,
@@ -122,8 +124,10 @@ export async function* chatTurn(
       quote: "",
       sourceUrl: "",
     })))
-    : chatReply(input.message, intent);
-  const useScript = intent === "meta" || isIdentityOrChat(input.message) || math != null;
+    : calendar
+      ? calendarReply(windows, now, input.timeZone)
+      : chatReply(input.message, intent);
+  const useScript = intent === "meta" || isIdentityOrChat(input.message) || math != null || calendar;
   let text = scripted;
   if (!useScript) {
     const spoken = await speak({

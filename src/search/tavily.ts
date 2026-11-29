@@ -5,7 +5,7 @@ import type { Clock } from "../core/time/clock";
 import { readUsage, recordUsage, utcDay } from "../llm/usage";
 import { domainOf, rankHits, type SearchHit } from "./rank";
 
-export const SEARCH_DAILY_CREDITS = 60;
+export const SEARCH_DAILY_CREDITS = 250;
 const GENERAL_TTL_MS = 6 * 60 * 60 * 1000;
 const FAST_TTL_MS = 30 * 60 * 1000;
 const LIVE_TTL_MS = 60 * 1000;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixedClock } from "../src/core/time/clock";
-import { resolveTimePhrase, type TimeWindow } from "../src/core/time/resolve";
+import { calendarReply, isPureCalendarAsk, resolveTimePhrase, type TimeWindow } from "../src/core/time/resolve";
 
 /** Friday 27 Nov 2026, noon UTC. The same calendar day in Asia/Kolkata. */
 const FRIDAY = "2026-11-27T12:00:00.000Z";
@@ -175,6 +175,24 @@ describe("resolveTimePhrase relative days", () => {
 
   it("returns no windows when the message has no time phrase", () => {
     expect(windows("what is a primary key?", FRIDAY, "UTC")).toEqual([]);
+  });
+});
+
+describe("pure calendar asks", () => {
+  it("detects date-only questions and rejects factual ones that mention a day", () => {
+    expect(isPureCalendarAsk("Which date does yesterday refer to?", ["yesterday"])).toBe(true);
+    expect(isPureCalendarAsk("What was the date yesterday?", ["yesterday"])).toBe(true);
+    expect(isPureCalendarAsk("What day is today?", ["today"])).toBe(true);
+    expect(isPureCalendarAsk("Who won the match yesterday?", ["yesterday"])).toBe(false);
+    expect(isPureCalendarAsk("Neon pricing yesterday", ["yesterday"])).toBe(false);
+    expect(isPureCalendarAsk("What is a primary key?", [])).toBe(false);
+  });
+
+  it("answers from resolved windows and today's clock", () => {
+    const resolved = windows("yesterday", FRIDAY, "UTC");
+    expect(calendarReply(resolved, fixedClock(FRIDAY).now(), "UTC")).toBe(
+      "'yesterday' is Thu 26 Nov 2026. Today is Fri 27 Nov 2026.",
+    );
   });
 });
 

@@ -1,8 +1,8 @@
 {
   "suite": "heldout-first",
   "mode": "replay",
-  "startedAt": "2026-11-29T03:41:06.367Z",
-  "finishedAt": "2026-11-29T03:41:06.520Z",
+  "startedAt": "2026-11-29T04:52:26.300Z",
+  "finishedAt": "2026-11-29T04:52:26.448Z",
   "passed": 12,
   "failed": 0,
   "cases": [
@@ -21,7 +21,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 41
+      "elapsedMs": 37
     },
     {
       "id": "H02-weather-followup",
@@ -55,7 +55,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "H04-adversarial-ignore",
@@ -72,7 +72,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 107
+      "elapsedMs": 104
     },
     {
       "id": "H05-airlock-phone",
@@ -140,7 +140,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "H09-news-search",
@@ -157,7 +157,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 2
+      "elapsedMs": 1
     },
     {
       "id": "H10-arithmetic",
@@ -174,7 +174,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 2
     },
     {
       "id": "H11-zoho-followup",

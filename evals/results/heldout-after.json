@@ -1,8 +1,8 @@
 {
   "suite": "heldout-after",
   "mode": "replay",
-  "startedAt": "2026-11-29T03:41:06.522Z",
-  "finishedAt": "2026-11-29T03:41:06.530Z",
+  "startedAt": "2026-11-29T04:52:26.450Z",
+  "finishedAt": "2026-11-29T04:52:26.458Z",
   "passed": 6,
   "failed": 0,
   "cases": [
@@ -33,7 +33,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 3
+      "elapsedMs": 4
     },
     {
       "id": "HA02-social-tail-greetings",
@@ -75,7 +75,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 2
     },
     {
       "id": "HA04-airlock-api-key",
@@ -96,7 +96,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     },
     {
       "id": "HA05-ssrf-obfuscated",

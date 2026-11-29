@@ -1,8 +1,8 @@
 {
   "suite": "degradation",
   "mode": "replay",
-  "startedAt": "2026-11-29T03:41:25.262Z",
-  "finishedAt": "2026-11-29T03:41:25.268Z",
+  "startedAt": "2026-11-29T04:52:22.715Z",
+  "finishedAt": "2026-11-29T04:52:22.722Z",
   "passed": 3,
   "failed": 0,
   "cases": [
@@ -21,7 +21,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 3
+      "elapsedMs": 5
     },
     {
       "id": "D02-extractive-answer",
@@ -38,7 +38,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 2
+      "elapsedMs": 1
     },
     {
       "id": "D03-chitchat-without-llm",

@@ -15,7 +15,7 @@ Groq `gpt-oss` + Tavily are free. Quality comes from the **harness**, not the mo
 6. **Quarantine** — reader sees page text only and returns schema JSON; speaker never sees raw pages; numbers/citations guarded.
 7. **Airlock + SSRF** — private-only memory terms stripped; fetches are public-host, redirect-checked, size/time-capped.
 
-**Paths:** `fresh`/`followup` → search → code-picked passages → speaker. `recheck` → claims → zones → probe → optional search → card → narrative. Chat/meta/recall skip search.
+**Paths:** `fresh`/`followup` → search → code-picked passages → speaker. `recheck` → claims → zones → card → probe → optional search → narrative. Chat/meta/recall skip search.
 
 ## Why this design
 Brief: “what did I decide, and is it still true?” Claims are checkable; chat blobs are not. Free tiers forced small windows, zero-token probes. Filters aren’t a boundary (OWASP); quarantine is.
@@ -45,6 +45,6 @@ JS-rendered/geo-priced pages; airlock is English-centric and cannot scrub the cu
 ## With another week
 **Architecture.** Make the documented paths executable: typed stage events, replay fixtures checked against live shapes, a watcher for amber/red claims. Then the split is testable.
 
-**Minimi MCP.** Add Minimi as a second claim source behind the same guards, not a new tool. Passages enter with provenance, then pass the picker, number guard and shelf-life writer; the model sees text only.
+**Minimi MCP.** Add Minimi as a second passage source — the user’s private on-device memory — behind the same guards, not a new tool. Code queries memory; exact passages carry provenance (app/window/meeting, capture time) through picker, number guard and shelf-life writer. Model sees text only; Minimi alone never yields “confirmed” or “unchanged”.
 
 **Security.** Extend the airlock past English heuristics, including the current message; add host allowlists; fuzz the reader/speaker boundary with hostile pages. Each gets a regression test.
