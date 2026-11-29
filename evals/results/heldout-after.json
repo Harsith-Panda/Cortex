@@ -1,8 +1,8 @@
 {
   "suite": "heldout-after",
   "mode": "replay",
-  "startedAt": "2026-11-29T04:52:26.450Z",
-  "finishedAt": "2026-11-29T04:52:26.458Z",
+  "startedAt": "2026-11-29T05:02:17.691Z",
+  "finishedAt": "2026-11-29T05:02:17.700Z",
   "passed": 6,
   "failed": 0,
   "cases": [
@@ -75,7 +75,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 2
+      "elapsedMs": 3
     },
     {
       "id": "HA04-airlock-api-key",

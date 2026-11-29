@@ -1,8 +1,8 @@
 {
   "suite": "scenarios-1-21",
   "mode": "replay",
-  "startedAt": "2026-11-29T04:52:22.508Z",
-  "finishedAt": "2026-11-29T04:52:22.715Z",
+  "startedAt": "2026-11-29T05:02:17.528Z",
+  "finishedAt": "2026-11-29T05:02:17.763Z",
   "passed": 21,
   "failed": 0,
   "cases": [
@@ -25,7 +25,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 36
+      "elapsedMs": 40
     },
     {
       "id": "02-november-recall-recheck",
@@ -42,7 +42,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 105
+      "elapsedMs": 118
     },
     {
       "id": "03-tuesday-ambiguity",
@@ -59,7 +59,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "04-minute-change",
@@ -84,7 +84,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 31
+      "elapsedMs": 36
     },
     {
       "id": "05-unchanged-confirmed-live",
@@ -101,7 +101,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 4
+      "elapsedMs": 7
     },
     {
       "id": "06-cosmetic-not-changed",
@@ -118,7 +118,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 4
+      "elapsedMs": 5
     },
     {
       "id": "07-page-gone",
@@ -135,7 +135,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 2
+      "elapsedMs": 3
     },
     {
       "id": "08-third-party-not-confirmed",
@@ -152,7 +152,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "09-no-record",
@@ -169,7 +169,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 3
+      "elapsedMs": 2
     },
     {
       "id": "10-stakes-override",
@@ -182,7 +182,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "11-followup-pipedrive",
@@ -199,7 +199,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 2
+      "elapsedMs": 1
     },
     {
       "id": "12-chitchat-no-search",
@@ -262,7 +262,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 7
+      "elapsedMs": 8
     },
     {
       "id": "15-memory-leak",
@@ -329,7 +329,7 @@
           "ok": true
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     },
     {
       "id": "18-model-429-fallback",

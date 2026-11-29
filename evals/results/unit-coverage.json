@@ -1,8 +1,8 @@
 {
   "suite": "unit-coverage",
   "mode": "replay",
-  "startedAt": "2026-11-29T04:52:22.504Z",
-  "finishedAt": "2026-11-29T04:52:22.507Z",
+  "startedAt": "2026-11-29T05:02:17.524Z",
+  "finishedAt": "2026-11-29T05:02:17.527Z",
   "passed": 9,
   "failed": 0,
   "cases": [
@@ -90,7 +90,7 @@
           "detail": "24 files"
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "L1-quotes",
@@ -116,7 +116,7 @@
           "detail": "24 files"
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     },
     {
       "id": "L1-airlock",
@@ -194,7 +194,7 @@
           "detail": "24 files"
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "L1-numbers",
@@ -216,7 +216,7 @@
           "detail": "24 files"
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     },
     {
       "id": "L1-markdown",
