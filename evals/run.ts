@@ -1,6 +1,7 @@
 import { coreCases } from "./cases/core";
 import { degradationCases } from "./cases/degradation";
 import { heldoutCases } from "./cases/heldout";
+import { heldoutAfterCases } from "./cases/heldout-after";
 import { unitCoverageCases } from "./lib/coverage";
 import { printSuite, runSuite } from "./lib/runner";
 import { writeResult } from "./lib/write";
@@ -8,7 +9,7 @@ import { writeResult } from "./lib/write";
 /**
  * P8 eval entrypoint. Default is replay/synthetic doubles — no live quota.
  * Flags:
- *   --heldout     also run held-out set (saved as heldout-first.json on first write)
+ *   --heldout     run both held-out sets (heldout-first.json and heldout-after.json)
  *   --degrade     run L5 degradation suite
  *   --coverage-only
  */
@@ -55,16 +56,17 @@ async function main(): Promise<void> {
     );
     printSuite(heldout);
     writeResult("heldout-first.json", heldout);
-    // Honest placeholder: adaptive re-run not performed in this session.
-    writeResult("heldout-after.json", {
-      ...heldout,
-      suite: "heldout-after",
-      notes: [
-        ...(heldout.notes ?? []),
-        "Label: adaptive placeholder — identical to heldout-first until a real post-fix re-run.",
-      ],
-    });
-    if (heldout.failed > 0) process.exitCode = 1;
+
+    const after = await runSuite(
+      "heldout-after",
+      heldoutAfterCases(),
+      "replay",
+      [...notes, "Genuine post-fix set: new vendors/phrasings targeting the two live failures (B08/B09)."],
+    );
+    printSuite(after);
+    writeResult("heldout-after.json", after);
+
+    if (heldout.failed + after.failed > 0) process.exitCode = 1;
   }
 
   if (args.has("--degrade")) {

@@ -1,8 +1,8 @@
 {
   "suite": "unit-coverage",
   "mode": "replay",
-  "startedAt": "2026-11-28T17:47:25.422Z",
-  "finishedAt": "2026-11-28T17:47:25.424Z",
+  "startedAt": "2026-11-29T03:41:25.019Z",
+  "finishedAt": "2026-11-29T03:41:25.021Z",
   "passed": 9,
   "failed": 0,
   "cases": [
@@ -31,7 +31,7 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
       "elapsedMs": 0
@@ -61,7 +61,7 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
       "elapsedMs": 0
@@ -87,7 +87,7 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
       "elapsedMs": 0
@@ -113,7 +113,7 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
       "elapsedMs": 0
@@ -139,10 +139,10 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     },
     {
       "id": "L1-ssrf",
@@ -165,7 +165,7 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
       "elapsedMs": 0
@@ -191,7 +191,7 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
       "elapsedMs": 0
@@ -213,7 +213,7 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
       "elapsedMs": 0
@@ -239,10 +239,10 @@
         {
           "name": "tests/ has *.test.ts files",
           "ok": true,
-          "detail": "23 files"
+          "detail": "24 files"
         }
       ],
-      "elapsedMs": 1
+      "elapsedMs": 0
     }
   ],
   "notes": [

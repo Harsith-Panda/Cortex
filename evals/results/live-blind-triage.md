@@ -11,6 +11,6 @@
 
 ## Verification after the fix
 
-`npm run typecheck` ✅ · `npm test` ✅ **251 passed** · `npm run build` ✅ · replay eval ✅ (9/9, 21/21, 3/3).
+`npm run typecheck` ✅ · `npm test` ✅ **254 passed** · `npm run build` ✅ · replay eval ✅ (9/9, 21/21, 3/3, held-out 12/12 + 6/6).
 
 The blind cases themselves were **not edited**; they caught two real defects, which is what a blind set is for. No prompt, zone, verdict or guard was tuned to make them pass.

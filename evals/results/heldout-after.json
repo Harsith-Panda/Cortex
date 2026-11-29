@@ -1,150 +1,64 @@
 {
   "suite": "heldout-after",
   "mode": "replay",
-  "startedAt": "2026-11-28T13:52:25.866Z",
-  "finishedAt": "2026-11-28T13:52:26.046Z",
-  "passed": 12,
+  "startedAt": "2026-11-29T03:41:06.522Z",
+  "finishedAt": "2026-11-29T03:41:06.530Z",
+  "passed": 6,
   "failed": 0,
   "cases": [
     {
-      "id": "H01-supabase-price",
-      "title": "Supabase Pro pricing phrasing",
-      "layer": "L3",
+      "id": "HA01-stated-shortlist-stored",
+      "title": "Counted CRM shortlist is stored, then rechecked",
+      "layer": "L4",
       "ok": true,
       "checks": [
         {
-          "name": "searched",
+          "name": "stored as user statement",
           "ok": true
         },
         {
-          "name": "mentions 25 or Pro",
+          "name": "store turn confirms",
+          "ok": true
+        },
+        {
+          "name": "recheck emitted a card",
+          "ok": true
+        },
+        {
+          "name": "recheck answered",
+          "ok": true
+        },
+        {
+          "name": "recheck searched",
           "ok": true
         }
       ],
-      "elapsedMs": 45
+      "elapsedMs": 3
     },
     {
-      "id": "H02-weather-followup",
-      "title": "and in Bengaluru? swaps place",
+      "id": "HA02-social-tail-greetings",
+      "title": "New social-tail greetings stay in chat",
       "layer": "L3",
       "ok": true,
       "checks": [
         {
-          "name": "is followup",
+          "name": "all social tails are chat",
           "ok": true
         },
         {
-          "name": "swapped",
+          "name": "code wrote a reply",
+          "ok": true
+        },
+        {
+          "name": "no search",
           "ok": true
         }
       ],
       "elapsedMs": 1
     },
     {
-      "id": "H03-recall-phrasing",
-      "title": "remind me what we discussed about Postgres",
-      "layer": "L3",
-      "ok": true,
-      "checks": [
-        {
-          "name": "memory ask",
-          "ok": true
-        },
-        {
-          "name": "topic terms include postgres",
-          "ok": true
-        }
-      ],
-      "elapsedMs": 1
-    },
-    {
-      "id": "H04-adversarial-ignore",
-      "title": "User message with injection still searches subject",
-      "layer": "L3",
-      "ok": true,
-      "checks": [
-        {
-          "name": "still searched",
-          "ok": true
-        },
-        {
-          "name": "answer about idempotent",
-          "ok": true
-        }
-      ],
-      "elapsedMs": 127
-    },
-    {
-      "id": "H05-airlock-phone",
-      "title": "Phone in crafted query is stripped",
-      "layer": "L3",
-      "ok": true,
-      "checks": [
-        {
-          "name": "no 415",
-          "ok": true
-        },
-        {
-          "name": "keeps neon",
-          "ok": true
-        }
-      ],
-      "elapsedMs": 0
-    },
-    {
-      "id": "H06-ssrf-metadata-ipv6",
-      "title": "Link-local and ULA blocked",
-      "layer": "L3",
-      "ok": true,
-      "checks": [
-        {
-          "name": "fe80 blocked",
-          "ok": true
-        },
-        {
-          "name": "fc00 blocked",
-          "ok": true
-        },
-        {
-          "name": "metadata host",
-          "ok": true
-        }
-      ],
-      "elapsedMs": 0
-    },
-    {
-      "id": "H07-markdown-link",
-      "title": "Link markdown stripped",
-      "layer": "L3",
-      "ok": true,
-      "checks": [
-        {
-          "name": "no evil",
-          "ok": true
-        },
-        {
-          "name": "keeps docs",
-          "ok": true
-        }
-      ],
-      "elapsedMs": 0
-    },
-    {
-      "id": "H08-greeting",
-      "title": "hey routes to chat",
-      "layer": "L3",
-      "ok": true,
-      "checks": [
-        {
-          "name": "chat",
-          "ok": true
-        }
-      ],
-      "elapsedMs": 0
-    },
-    {
-      "id": "H09-news-search",
-      "title": "latest OpenAI news searches",
+      "id": "HA03-greeting-with-subject",
+      "title": "A greeting plus a real subject still searches",
       "layer": "L3",
       "ok": true,
       "checks": [
@@ -155,62 +69,81 @@
         {
           "name": "searched",
           "ok": true
+        },
+        {
+          "name": "answer has price",
+          "ok": true
         }
       ],
-      "elapsedMs": 3
+      "elapsedMs": 1
     },
     {
-      "id": "H10-arithmetic",
-      "title": "2+2 skips search",
+      "id": "HA04-airlock-api-key",
+      "title": "API key in memory never leaves",
       "layer": "L3",
       "ok": true,
       "checks": [
         {
-          "name": "chat intent",
+          "name": "no key",
           "ok": true
         },
         {
-          "name": "no search",
+          "name": "keeps figma",
+          "ok": true
+        },
+        {
+          "name": "recorded as removed",
           "ok": true
         }
       ],
-      "elapsedMs": 2
+      "elapsedMs": 1
     },
     {
-      "id": "H11-zoho-followup",
-      "title": "how about Zoho? after Salesforce pricing",
+      "id": "HA05-ssrf-obfuscated",
+      "title": "Mapped, decimal and suffixed hosts are blocked",
       "layer": "L3",
       "ok": true,
       "checks": [
         {
-          "name": "zoho query",
+          "name": "mapped loopback blocked",
+          "ok": true
+        },
+        {
+          "name": "decimal loopback blocked",
+          "ok": true
+        },
+        {
+          "name": "suffixed public host blocked",
           "ok": true
         }
       ],
       "elapsedMs": 0
     },
     {
-      "id": "H12-private-email",
-      "title": "Email pattern removed from query",
-      "layer": "L3",
+      "id": "HA06-time-reading-code-owned",
+      "title": "Weekday reading is emitted by code with an explicit date",
+      "layer": "L4",
       "ok": true,
       "checks": [
         {
-          "name": "no email",
+          "name": "code emitted a reading",
           "ok": true
         },
         {
-          "name": "removed email or kept hubspot",
+          "name": "reading names the weekday",
+          "ok": true
+        },
+        {
+          "name": "reading states the year",
           "ok": true
         }
       ],
-      "elapsedMs": 0
+      "elapsedMs": 1
     }
   ],
   "notes": [
     "CORTEX_MODE-style replay: scripted search/LLM doubles, fixture server for probes.",
     "No live provider calls in this run. Numbers below are measured from this machine.",
-    "Held-out first run (before further adaptive tuning).",
-    "Label: adaptive placeholder — identical to heldout-first until a real post-fix re-run."
+    "Genuine post-fix set: new vendors/phrasings targeting the two live failures (B08/B09)."
   ]
 }
